@@ -3,7 +3,7 @@ Contributors: penalis
 Tags: events, registration, tickets, qr-code, check-in, community
 Requires at least: 6.0
 Requires PHP: 8.2
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,15 @@ No. Registration acquires a per-edition MySQL advisory lock (`GET_LOCK`) and exe
 By default, uninstalling the plugin preserves all database tables and settings so participant histories are never lost accidentally. Data removal on uninstall is strictly opt-in under **Penalis Event → Pengaturan → Keamanan & Data**.
 
 == Changelog ==
+
+= 1.4.0 =
+* Feature: Show a personal invitation alongside active e-tickets and require a custom Story template before opening registration. After check-in, show the e-ticket in a single column.
+* Feature: Let staff look up a ticket ID and confirm check-in from the scanner. Add a confirmation prompt to manual check-in in WordPress Admin.
+* Feature: Add optional SEO titles, descriptions, and Open Graph images for the catalog, segments, and fragments, with automatic text shown as placeholders. Schema v7 adds SEO fields to existing segment and fragment tables.
+* Improvement: Add a mobile shortcut to registration, separate quota and deadline from the form, and use status-specific registration headings.
+* Improvement: Align the downloadable e-ticket PNG with the on-page ticket layout and match consent validation copy to the legal links shown in the form.
+* Fix: Use route-specific titles, descriptions, canonical URLs, and Open Graph tags on public event pages. Emit a single noindex rule on private ticket and scanner pages.
+* Maintenance: Upgrade Vite to `8.4.2` and update GitHub links to the Penalis organization.
 
 = 1.3.0 =
 * Feature: Add the **Penalis Event — Agenda & Peserta** WP Dashboard widget on `/wp-admin/index.php` (`Penalis_Event_Admin::register_dashboard_widget()`) for administrators and editors, highlighting up to 2 open/upcoming editions with status badges, quota progress bars, check-in counts, and quick links to **Semua Event**, **Segmen Event**, and **Scanner Check-in**.

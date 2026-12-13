@@ -22,7 +22,8 @@ Vite — with no external SaaS backend and no React runtime overhead.
   `/event/<segmen>/<fragmen>/` (fragment detail, live quota bar, and
   registration form), with dual Light/Dark mode support
   (`html[data-theme="dark"]`, preserving white quiet zones on QR tickets and
-  QRIS frames), Open Graph tags, and fallback OG images.
+  QRIS frames). The catalog, segments, and fragments have optional SEO titles,
+  meta descriptions, and Open Graph images with automatic fallbacks.
 - **Zero-Friction Public Registration** — Visitors register without creating an
   account, logging in, or verifying OTPs. Validates Indonesian phone/WhatsApp
   numbers (`+62`/`08` normalization), Instagram handles, attendance categories

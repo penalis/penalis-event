@@ -62,7 +62,7 @@ penalis-event/
 
 ---
 
-## 2. Database Schema (Schema v6, InnoDB)
+## 2. Database Schema (Schema v7, InnoDB)
 
 Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in option `penalis_event_schema_version` (`'7'`).
 
