@@ -33,6 +33,7 @@ get_header();
 			<?php
 			$manual_status = (string) $edition['status'];
 			$status        = (string) ( $edition['effective_status'] ?? Penalis_Event_Policy::effective_status( $edition ) );
+			$status_label  = Penalis_Event_Policy::edition_status_label( $status );
 			$is_open       = Penalis_Event_Policy::STATUS_OPEN === $status && (int) ( $stats['available'] ?? 0 ) > 0;
 			$is_finished   = Penalis_Event_Policy::STATUS_FINISHED === $status;
 			$is_full       = Penalis_Event_Policy::STATUS_FULL === $status;
@@ -113,6 +114,16 @@ get_header();
 						<?php endif; ?>
 					</ul>
 				<?php endif; ?>
+
+				<?php if ( Penalis_Event_Policy::STATUS_DRAFT !== $manual_status ) : ?>
+					<div class="pe-edition-registration">
+						<?php if ( $is_open ) : ?>
+							<a class="pe-btn pe-btn--primary pe-btn--full" href="#pendaftaran">Daftar Sekarang</a>
+						<?php else : ?>
+							<span class="pe-badge pe-badge--<?php echo esc_attr( $status ); ?>"><?php echo esc_html( $status_label ); ?></span>
+						<?php endif; ?>
+					</div>
+				<?php endif; ?>
 			</header>
 
 			<div class="pe-edition-layout">
@@ -146,13 +157,13 @@ get_header();
 				</div>
 
 				<aside class="pe-edition-aside">
-					<section class="pe-card pe-register-card" aria-labelledby="pe-register-heading">
+					<section id="pendaftaran" class="pe-card pe-register-card" tabindex="-1" aria-labelledby="pe-register-heading">
 						<div class="pe-register-card__head">
 							<h2 id="pe-register-heading" class="pe-register-card__title">
-								<?php echo $is_finished ? 'Acara Selesai' : 'Registrasi Peserta'; ?>
+								<?php echo $is_finished ? 'Acara Selesai' : 'Registrasi Acara'; ?>
 							</h2>
 							<span class="pe-badge pe-badge--<?php echo esc_attr( $status ); ?>">
-								<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $status ) ); ?>
+								<?php echo esc_html( $status_label ); ?>
 							</span>
 						</div>
 

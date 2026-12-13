@@ -27,7 +27,10 @@ Vite — with no external SaaS backend and no React runtime overhead.
   account, logging in, or verifying OTPs. Validates Indonesian phone/WhatsApp
   numbers (`+62`/`08` normalization), Instagram handles, attendance categories
   (*Hadir Sebagai*), optional email/notes, honeypot traps, and configurable
-  Privacy Policy / Terms of Service consent.
+  Privacy Policy / Terms of Service consent. On smaller screens, the fragment
+  header links directly to the form while registration is open. Append
+  `#pendaftaran` to a fragment URL to link to its registration section, including
+  its status when registration is unavailable.
 - **Automated WIB Registration Windows & Coming Soon (`TBA`)** — Admins choose
   from 6 manual lifecycle states (`Draft`, `Coming Soon`, `Pendaftaran Dibuka`,
   `Pendaftaran Ditutup`, `Selesai`, `Dibatalkan`). When set to `open`,

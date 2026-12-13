@@ -1012,6 +1012,10 @@
 	margin-bottom: 1.85rem;
 }
 
+.penalis-event-root .pe-edition-registration {
+	display: none;
+}
+
 .penalis-event-root ul.pe-edition-meta {
 	list-style: none;
 	margin: 0.7rem 0 0;
@@ -1105,6 +1109,7 @@
 /* Registration / Post-Event Sidebar Card */
 .penalis-event-root .pe-register-card {
 	background: var(--penalis-surface-alt);
+	scroll-margin-block-start: 1.5rem;
 }
 
 .penalis-event-root .pe-register-card__head {
@@ -2622,6 +2627,17 @@
 
 /* Responsive */
 @media (max-width: 900px) {
+	.penalis-event-root ul.pe-edition-meta {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		overflow-wrap: anywhere;
+	}
+
+	.penalis-event-root .pe-edition-registration {
+		display: block;
+		margin-top: 1rem;
+	}
+
 	.penalis-event-root .pe-edition-layout,
 	.penalis-event-root .pe-checkin-layout {
 		grid-template-columns: 1fr;
