@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Penalis_Event_Schema {
 
-	public const SCHEMA_VERSION        = '6';
+	public const SCHEMA_VERSION        = '7';
 	public const OPTION_SCHEMA_VERSION = 'penalis_event_schema_version';
 	public const OPTION_SETTINGS       = 'penalis_event_settings';
 	public const OPTION_REMOVE_DATA    = 'penalis_event_remove_data_on_uninstall';
@@ -106,6 +106,9 @@ final class Penalis_Event_Schema {
 			slug varchar(160) NOT NULL,
 			description text NULL,
 			thumbnail_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			seo_title text NULL,
+			meta_description text NULL,
+			og_image_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			sort_order int(11) NOT NULL DEFAULT 0,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
@@ -133,6 +136,9 @@ final class Penalis_Event_Schema {
 			documentation_url varchar(500) NULL,
 			review_url varchar(500) NULL,
 			thumbnail_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			seo_title text NULL,
+			meta_description text NULL,
+			og_image_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			invitation_template_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			invitation_config longtext NULL,
 			created_at datetime NOT NULL,
@@ -194,6 +200,9 @@ final class Penalis_Event_Schema {
 		return array(
 			// 1. Umum & Brand
 			'home_heading'            => 'Event Penalis',
+			'home_seo_title'          => '',
+			'home_meta_description'   => '',
+			'home_og_image_id'        => 0,
 			'home_description'        => 'Ruang temu luring untuk merayakan karya tulis, membedah gagasan, dan saling menyapa bersama para pegiat literasi Penalis. Pilih segmen acara di bawah untuk melihat jadwal fragmen dan mendaftar.',
 			'instagram_url'           => 'https://www.instagram.com/penaliscom',
 			'default_og_image_id'     => 0,
@@ -247,6 +256,9 @@ final class Penalis_Event_Schema {
 			? Penalis_Event_Policy::sanitize_link_path_or_url( (string) $stored['instagram_url'], '' )
 			: $defaults['instagram_url'];
 		$merged['default_og_image_id']     = max( 0, (int) $merged['default_og_image_id'] );
+		$merged['home_seo_title']           = sanitize_text_field( $merged['home_seo_title'] );
+		$merged['home_meta_description']    = sanitize_text_field( $merged['home_meta_description'] );
+		$merged['home_og_image_id']         = max( 0, (int) $merged['home_og_image_id'] );
 		$merged['brand_logo_id']           = max( 0, (int) $merged['brand_logo_id'] );
 		$merged['brand_icon_id']           = max( 0, (int) $merged['brand_icon_id'] );
 		$merged['support_section_heading'] = '' !== trim( (string) $merged['support_section_heading'] ) ? trim( (string) $merged['support_section_heading'] ) : $defaults['support_section_heading'];
@@ -353,5 +365,12 @@ final class Penalis_Event_Schema {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Resolve a page-specific Open Graph image, allowing fallback when it is unavailable.
+	 */
+	public static function og_image_url( int $id ): string {
+		return $id > 0 && wp_attachment_is_image( $id ) ? (string) wp_get_attachment_image_url( $id, 'large' ) : '';
 	}
 }

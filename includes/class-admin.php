@@ -598,6 +598,11 @@ final class Penalis_Event_Admin {
 						</tr>
 					</table>
 
+					<div class="pe-tpl-section">
+						<h3>Metadata Fragmen</h3>
+						<?php self::render_seo_fields( 'edition', $edition ?? array() ); ?>
+					</div>
+
 					<div class="pe-tpl-section" id="pe-tpl-editor" data-initial-url="<?php echo esc_url( $inv_tpl_url ); ?>">
 						<div class="pe-tpl-section__head">
 							<h2>Template Undangan Kustom (Canva &middot; Story 9:16)</h2>
@@ -1038,6 +1043,8 @@ final class Penalis_Event_Admin {
 							<p class="description">Rasio disarankan 16:10 (mis. 1200&times;750px). Jika kosong, otomatis menampilkan tampilan brand Penalis.</p>
 						</div>
 
+						<h3>Metadata Segmen</h3>
+						<?php self::render_seo_fields( 'series', $editing ?? array() ); ?>
 						<div class="pe-row-actions">
 							<button type="submit" class="button button-primary"><?php echo $editing ? 'Simpan Segmen' : 'Tambah Segmen'; ?></button>
 							<?php if ( $editing ) : ?>
@@ -1349,7 +1356,7 @@ final class Penalis_Event_Admin {
 		?>
 		<div class="pe-settings__panel">
 			<h3>Halaman Utama <code>/event/</code></h3>
-			<p class="description">Judul, pengantar, dan gambar pratinjau bawaan saat katalog acara dibagikan ke media sosial atau WhatsApp.</p>
+			<p class="description">Atur judul dan pengantar katalog serta gambar pratinjau bawaan untuk halaman event.</p>
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><label for="pe-set-home-head">Judul Halaman Event</label></th>
@@ -1362,7 +1369,7 @@ final class Penalis_Event_Admin {
 					<th scope="row"><label for="pe-set-home-desc">Deskripsi Halaman Event</label></th>
 					<td>
 						<textarea id="pe-set-home-desc" name="home_description" rows="3" class="large-text" placeholder="Teks pengantar singkat di bawah judul Event Penalis..."><?php echo esc_textarea( (string) $settings['home_description'] ); ?></textarea>
-						<p class="description">Tampil di bawah judul halaman <code>/event/</code> sekaligus digunakan sebagai meta deskripsi saat tautan dibagikan.</p>
+						<p class="description">Tampil di bawah judul katalog dan menjadi deskripsi otomatis bila Meta Description Katalog kosong.</p>
 					</td>
 				</tr>
 				<tr>
@@ -1395,10 +1402,15 @@ final class Penalis_Event_Admin {
 								</button>
 							</div>
 						</div>
-						<p class="description">Rekomendasi rasio 1200&times;630 px. Dipakai pada halaman <code>/event/</code> dan sebagai fallback bila segmen/fragmen belum punya thumbnail.</p>
+						<p class="description">Gambar bawaan katalog, Segmen, dan Fragmen. Dipakai jika halaman belum memiliki Gambar OG atau thumbnail yang dapat digunakan.</p>
 					</td>
 				</tr>
 			</table>
+		</div>
+
+		<div class="pe-settings__panel">
+			<h3>Metadata Katalog</h3>
+			<?php self::render_seo_fields( 'home', $settings ); ?>
 		</div>
 
 		<div class="pe-settings__panel">
@@ -1452,6 +1464,65 @@ final class Penalis_Event_Admin {
 			</table>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Render optional metadata fields shared by all public page editors.
+	 */
+	private static function render_seo_fields( string $route, array $fields ): void {
+		$prefix    = 'home' === $route ? 'home_' : '';
+		$automatic = Penalis_Event_Frontend::automatic_seo_text( $route, $fields );
+		$title_key = $prefix . 'seo_title';
+		$desc_key  = $prefix . 'meta_description';
+		$image_key = $prefix . 'og_image_id';
+		$image_id  = (int) ( $fields[ $image_key ] ?? 0 );
+		$image_url = Penalis_Event_Schema::og_image_url( $image_id );
+		?>
+		<p class="description">Opsional. Judul dan deskripsi otomatis muncul di kolom kosong berdasarkan data halaman yang tersimpan.</p>
+		<div class="pe-stack-form">
+			<div class="pe-admin-field">
+				<label for="pe-<?php echo esc_attr( $title_key ); ?>">Judul SEO</label>
+				<input type="text" id="pe-<?php echo esc_attr( $title_key ); ?>" name="<?php echo esc_attr( $title_key ); ?>" class="widefat" value="<?php echo esc_attr( (string) ( $fields[ $title_key ] ?? '' ) ); ?>" placeholder="<?php echo esc_attr( $automatic['page_title'] ); ?>">
+			</div>
+			<div class="pe-admin-field">
+				<label for="pe-<?php echo esc_attr( $desc_key ); ?>">Meta Description</label>
+				<textarea id="pe-<?php echo esc_attr( $desc_key ); ?>" name="<?php echo esc_attr( $desc_key ); ?>" rows="3" class="widefat" placeholder="<?php echo esc_attr( $automatic['description'] ); ?>"><?php echo esc_textarea( (string) ( $fields[ $desc_key ] ?? '' ) ); ?></textarea>
+			</div>
+			<div class="pe-admin-field" role="group" aria-labelledby="pe-<?php echo esc_attr( $image_key ); ?>">
+				<span id="pe-<?php echo esc_attr( $image_key ); ?>">Gambar OG</span>
+				<div class="pe-media-picker" data-pe-media-picker data-picker-title="Pilih Gambar OG" data-picker-mode="clearable">
+					<input type="hidden" name="<?php echo esc_attr( $image_key ); ?>" value="<?php echo esc_attr( (string) $image_id ); ?>" data-pe-media-input>
+					<div class="pe-media-preview pe-media-preview--wide" data-pe-media-preview-wrap <?php echo '' === $image_url ? 'hidden' : ''; ?>>
+						<img <?php if ( '' !== $image_url ) : ?>src="<?php echo esc_url( $image_url ); ?>"<?php endif; ?> alt="Pratinjau gambar OG" data-pe-media-img>
+					</div>
+					<div class="pe-row-actions">
+						<button type="button" class="button" data-pe-media-pick><?php echo '' !== $image_url ? 'Ganti Gambar' : 'Pilih dari Media Library'; ?></button>
+						<button type="button" class="button button-link-delete" data-pe-media-clear <?php echo '' === $image_url ? 'hidden' : ''; ?>>Hapus Gambar</button>
+					</div>
+				</div>
+				<p class="description">Ditampilkan saat tautan halaman dibagikan. Ukuran yang disarankan 1200&times;630 px.</p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Read SEO fields after the caller has checked the form nonce.
+	 */
+	private static function posted_seo_fields( string $prefix = '' ): array {
+		$fields = array();
+		foreach ( array( 'seo_title', 'meta_description' ) as $name ) {
+			$key = $prefix . $name;
+			if ( isset( $_POST[ $key ] ) ) {
+				$fields[ $key ] = sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
+			}
+		}
+
+		$image_key = $prefix . 'og_image_id';
+		if ( isset( $_POST[ $image_key ] ) && is_scalar( $_POST[ $image_key ] ) ) {
+			$fields[ $image_key ] = absint( $_POST[ $image_key ] );
+		}
+		return $fields;
 	}
 
 	/**
@@ -1755,7 +1826,7 @@ final class Penalis_Event_Admin {
 				'description'  => isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'thumbnail_id' => isset( $_POST['thumbnail_id'] ) ? absint( $_POST['thumbnail_id'] ) : 0,
 				'sort_order'   => isset( $_POST['sort_order'] ) ? (int) wp_unslash( $_POST['sort_order'] ) : 0,
-			)
+			) + self::posted_seo_fields()
 		);
 
 		$base = admin_url( 'admin.php?page=' . self::SERIES_SLUG );
@@ -1811,7 +1882,7 @@ final class Penalis_Event_Admin {
 					'show_instagram'    => ! empty( $_POST['invitation_show_instagram'] ),
 					'instagram_color'   => isset( $_POST['invitation_instagram_color'] ) ? wp_unslash( $_POST['invitation_instagram_color'] ) : '#5E6670', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				),
-			)
+			) + self::posted_seo_fields()
 		);
 
 		if ( is_wp_error( $result ) ) {
@@ -2007,6 +2078,7 @@ final class Penalis_Event_Admin {
 				$settings['default_og_image_id'] = isset( $_POST['default_og_image_id'] ) ? absint( $_POST['default_og_image_id'] ) : 0;
 				$settings['brand_logo_id']       = isset( $_POST['brand_logo_id'] ) ? absint( $_POST['brand_logo_id'] ) : 0;
 				$settings['brand_icon_id']       = isset( $_POST['brand_icon_id'] ) ? absint( $_POST['brand_icon_id'] ) : 0;
+				$settings = array_replace( $settings, self::posted_seo_fields( 'home_' ) );
 				break;
 
 			case 'support':

@@ -28,7 +28,7 @@ penalis-event/
 ├── docs/                              Technical reference docs (architecture, rest-api, security, development)
 ├── includes/
 │   ├── class-plugin.php               Boots Schema, Frontend, Rest_Api, and Admin on plugins_loaded
-│   ├── class-schema.php               Schema v5 InnoDB tables (dbDelta), migrations, settings store & media URL resolvers
+│   ├── class-schema.php               InnoDB tables (dbDelta), migrations, settings store & media URL resolvers
 │   ├── class-policy.php               Pure PHP domain rules (WP-independent for fast unit tests)
 │   ├── class-rate-limiter.php         Transient IP rate limiter with trusted proxy CIDR support
 │   ├── class-repository.php           CRUD & atomic transactional operations (GET_LOCK + FOR UPDATE)
@@ -64,7 +64,7 @@ penalis-event/
 
 ## 2. Database Schema (Schema v6, InnoDB)
 
-Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in option `penalis_event_schema_version` (`'6'`).
+Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in option `penalis_event_schema_version` (`'7'`).
 
 ### `{prefix}penalis_event_series` (Segmen Event)
 
@@ -75,6 +75,8 @@ Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in 
 | `slug` | `varchar(160)` UNIQUE | URL segment `/event/<slug>/` |
 | `description` | `text NULL` | Segment description |
 | `thumbnail_id` | `bigint unsigned` | Optional Media Library attachment ID (`0` if unset) |
+| `seo_title`, `meta_description` | `text` | Optional title and description overrides for public metadata |
+| `og_image_id` | `bigint unsigned` | Optional Open Graph attachment ID (`0` if unset) |
 | `sort_order` | `int` INDEX | Manual display order on `/event/` (ascending, ties broken by `name ASC`, default `0`) |
 | `created_at`, `updated_at` | `datetime` | UTC timestamps |
 
@@ -99,6 +101,8 @@ Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in 
 | `documentation_url` | `varchar(500) NULL` | IG Story Highlights link (shown when `finished`) |
 | `review_url` | `varchar(500) NULL` | Penalis recap post link (shown when `finished`) |
 | `thumbnail_id` | `bigint unsigned` | Optional fragment thumbnail attachment ID |
+| `seo_title`, `meta_description` | `text` | Optional title and description overrides for public metadata |
+| `og_image_id` | `bigint unsigned` | Optional Open Graph attachment ID (`0` if unset) |
 | `invitation_template_id` | `bigint unsigned` | Custom Story `9:16` background attachment ID. Required when saving the manual `open` status. |
 | `invitation_config` | `longtext NULL` | JSON overlay positioning/style config (`x_percent`, `y_percent`, `font_size`, etc.) |
 | `created_at`, `updated_at` | `datetime` | UTC timestamps |
@@ -159,7 +163,9 @@ Because `status` in MySQL stays `open`, no WP-Cron job is needed and seat cancel
 
 All routes share `assets/css/frontend.css`, scoped under `.penalis-event-root` (including `html[data-theme="dark"]` dark-mode token and component overrides that preserve `#ffffff` quiet zones on `.pe-qris-frame` and `.pe-ticket-qr-frame` so QR codes remain scannable), and render inside the active WordPress theme via `get_header()` / `get_footer()`.
 
-Open Graph metadata (`og:title`, `og:description`, `og:url`, `og:image`, `twitter:card`) is emitted for public indexable routes using thumbnail fallbacks (`edition thumbnail` → `series thumbnail` → `default_og_image_id`).
+Penalis Event supplies the document title, meta description, canonical URL, and Open Graph tags for public pages. Optional SEO title, meta description, and OG image overrides are available in the catalog settings (**Pengaturan → Umum & Brand**) and in the segment and fragment editors. Blank fields fall back independently to the route's automatic values. The SEO title and meta description inputs show those values as placeholders based on the saved page content. Open Graph images fall back to the page thumbnail where available, then to the configured default. Canonical URLs always come from the resolved route. Rank Math's frontend metadata integration is disabled on recognized event routes, and the plugin replaces the default WordPress canonical output for those requests.
+
+Tickets, the check-in scanner, draft previews, and not-found event pages emit one WordPress robots tag with `noindex, nofollow, noarchive`. These routes omit description, canonical, and Open Graph tags. Public event pages retain the site's WordPress robots policy.
 
 ---
 

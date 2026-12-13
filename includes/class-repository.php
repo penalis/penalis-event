@@ -67,7 +67,7 @@ final class Penalis_Event_Repository {
 	/**
 	 * Create or update an event segment (series).
 	 *
-	 * @param array<string,mixed> $data Segment fields (`id`, `name`, `slug`, `description`, `thumbnail_id`, `sort_order`).
+	 * @param array<string,mixed> $data Segment fields and optional SEO overrides.
 	 * @return int|WP_Error Saved segment ID or error.
 	 */
 	public static function save_series( array $data ) {
@@ -92,7 +92,9 @@ final class Penalis_Event_Repository {
 			return new WP_Error( 'duplicate_slug', 'Slug segmen event sudah digunakan. Pilih slug lain.' );
 		}
 
-		$now = gmdate( 'Y-m-d H:i:s' );
+		$now         = gmdate( 'Y-m-d H:i:s' );
+		$seo         = self::seo_fields( $data );
+		$seo_formats = array_map( static fn( $value ) => is_int( $value ) ? '%d' : '%s', array_values( $seo ) );
 		if ( $id > 0 ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$updated = $wpdb->update(
@@ -104,9 +106,9 @@ final class Penalis_Event_Repository {
 					'thumbnail_id' => $thumb_id,
 					'sort_order'   => $sort_order,
 					'updated_at'   => $now,
-				),
+				) + $seo,
 				array( 'id' => $id ),
-				array( '%s', '%s', '%s', '%d', '%d', '%s' ),
+				array_merge( array( '%s', '%s', '%s', '%d', '%d', '%s' ), $seo_formats ),
 				array( '%d' )
 			);
 			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui segmen event.' ) : $id;
@@ -123,11 +125,27 @@ final class Penalis_Event_Repository {
 				'sort_order'   => $sort_order,
 				'created_at'   => $now,
 				'updated_at'   => $now,
-			),
-			array( '%s', '%s', '%s', '%d', '%d', '%s', '%s' )
+			) + $seo,
+			array_merge( array( '%s', '%s', '%s', '%d', '%d', '%s', '%s' ), $seo_formats )
 		);
 
 		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat segmen event baru.' ) : (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Normalize submitted overrides, preserving existing values on partial saves.
+	 */
+	private static function seo_fields( array $data ): array {
+		$fields = array();
+		foreach ( array( 'seo_title', 'meta_description' ) as $key ) {
+			if ( array_key_exists( $key, $data ) ) {
+				$fields[ $key ] = sanitize_text_field( $data[ $key ] );
+			}
+		}
+		if ( array_key_exists( 'og_image_id', $data ) ) {
+			$fields['og_image_id'] = max( 0, (int) $data['og_image_id'] );
+		}
+		return $fields;
 	}
 
 	/* =====================================================================
@@ -342,7 +360,7 @@ final class Penalis_Event_Repository {
 					'invitation_template_id' => $tpl_id,
 					'invitation_config'      => wp_json_encode( $inv_cfg ),
 					'updated_at'             => $now,
-				),
+				) + self::seo_fields( $data ),
 				array( 'id' => $id )
 			);
 
@@ -374,7 +392,7 @@ final class Penalis_Event_Repository {
 				'invitation_config'      => wp_json_encode( $inv_cfg ),
 				'created_at'             => $now,
 				'updated_at'             => $now,
-			)
+			) + self::seo_fields( $data )
 		);
 
 		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat fragmen event baru.' ) : (int) $wpdb->insert_id;

@@ -21,6 +21,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Penalis_Event_Frontend {
 
+	private const DEFAULT_META_DESCRIPTION = 'Daftar acara offline Komunitas Penalis. Gratis, terbuka untuk publik dengan registrasi.';
+
+	private const ROUTE_TEMPLATES = array(
+		'home'    => 'templates/event-home.php',
+		'series'  => 'templates/event-series.php',
+		'edition' => 'templates/event-edition.php',
+		'ticket'  => 'templates/event-ticket.php',
+		'checkin' => 'templates/event-checkin.php',
+	);
+
 	/**
 	 * Current resolved route context for templates and head tags.
 	 *
@@ -45,7 +55,9 @@ final class Penalis_Event_Frontend {
 		add_filter( 'query_vars', array( __CLASS__, 'register_query_vars' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'resolve_route' ) );
 		add_filter( 'template_include', array( __CLASS__, 'select_template' ), 99 );
-		add_filter( 'document_title_parts', array( __CLASS__, 'filter_document_title' ), 20 );
+		add_filter( 'rank_math/frontend/disable_integration', array( __CLASS__, 'disable_rank_math_integration' ) );
+		add_filter( 'pre_get_document_title', array( __CLASS__, 'filter_document_title' ), 20 );
+		add_filter( 'wp_robots', array( __CLASS__, 'filter_robots' ), 20 );
 		add_action( 'wp_head', array( __CLASS__, 'render_meta_tags' ), 5 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_filter( 'script_loader_tag', array( __CLASS__, 'filter_module_script_tag' ), 10, 3 );
@@ -80,12 +92,28 @@ final class Penalis_Event_Frontend {
 	}
 
 	/**
+	 * Disable Rank Math's frontend integration before it builds page metadata.
+	 *
+	 * @param bool $disabled Whether Rank Math already disabled its integration.
+	 * @return bool
+	 */
+	public static function disable_rank_math_integration( $disabled ) {
+		return $disabled || '' !== self::request_route();
+	}
+
+	private static function request_route() {
+		$value = get_query_var( 'penalis_event_route', '' );
+		$route = is_string( $value ) ? sanitize_key( $value ) : '';
+		return isset( self::ROUTE_TEMPLATES[ $route ] ) ? $route : '';
+	}
+
+	/**
 	 * Resolve the current `/event/*` request, enforce auth/nocache, and populate template context.
 	 *
 	 * @return void
 	 */
 	public static function resolve_route() {
-		$route = sanitize_key( (string) get_query_var( 'penalis_event_route', '' ) );
+		$route = self::request_route();
 		if ( '' === $route ) {
 			return;
 		}
@@ -105,7 +133,7 @@ final class Penalis_Event_Frontend {
 			'not_found'    => false,
 			'forbidden'    => false,
 			'page_title'   => 'Event Penalis',
-			'description'  => 'Daftar acara offline Komunitas Penalis. Gratis, terbuka untuk publik dengan registrasi.',
+			'description'  => self::DEFAULT_META_DESCRIPTION,
 			'canonical'    => self::events_home_url(),
 			'noindex'      => false,
 		);
@@ -135,18 +163,13 @@ final class Penalis_Event_Frontend {
 					$segments[]                = $series;
 				}
 
-				$home_heading = (string) $settings['home_heading'];
-				$home_desc    = (string) $settings['home_description'];
-
-				$context['home_heading']     = $home_heading;
-				$context['home_description'] = $home_desc;
-				$context['page_title']       = $home_heading;
-				if ( '' !== $home_desc ) {
-					$context['description'] = wp_strip_all_tags( $home_desc );
-				}
+				$context = array_replace( $context, self::automatic_seo_text( $route, $settings ) );
+				$context['home_heading']     = (string) $settings['home_heading'];
+				$context['home_description'] = (string) $settings['home_description'];
 				$context['segments']    = $segments;
 				$context['series_list'] = $segments;
 				$context['og_image']    = Penalis_Event_Schema::default_og_image_url();
+				self::apply_seo_metadata( $context, $settings, 'home_' );
 				status_header( 200 );
 				break;
 
@@ -181,12 +204,12 @@ final class Penalis_Event_Frontend {
 					$editions[ $idx ]['thumbnail_url'] = '' !== $ed_thumb_url ? $ed_thumb_url : $series_thumb_url;
 				}
 
+				$context = array_replace( $context, self::automatic_seo_text( $route, $series ) );
 				$context['series']      = $series;
 				$context['editions']    = $editions;
-				$context['page_title']  = (string) $series['name'] . ' — Event Penalis';
-				$context['description'] = ! empty( $series['description'] ) ? wp_strip_all_tags( (string) $series['description'] ) : $context['description'];
 				$context['canonical']   = self::series_url( (string) $series['slug'] );
 				$context['og_image']    = '' !== $series_thumb_url ? $series_thumb_url : Penalis_Event_Schema::default_og_image_url();
+				self::apply_seo_metadata( $context, $series );
 				status_header( 200 );
 				break;
 
@@ -208,20 +231,15 @@ final class Penalis_Event_Frontend {
 					? (string) wp_get_attachment_image_url( $ed_thumb_id, 'large' )
 					: '';
 
-				$seg_name = trim( (string) $edition['series_name'] );
-				$ed_name  = trim( (string) $edition['name'] );
-				$full_ttl = ( '' !== $seg_name && 0 === stripos( $ed_name, $seg_name ) )
-					? $ed_name
-					: trim( $seg_name . ' ' . $ed_name );
-
+				$context = array_replace( $context, self::automatic_seo_text( $route, $edition ) );
 				$context['edition']     = $edition;
 				$context['stats']       = Penalis_Event_Repository::edition_stats( $edition );
-				$context['page_title']  = $full_ttl;
-				$context['description'] = ! empty( $edition['description'] )
-					? wp_trim_words( wp_strip_all_tags( (string) $edition['description'] ), 28 )
-					: $context['description'];
 				$context['canonical']   = self::edition_url( (string) $edition['series_slug'], (string) $edition['slug'] );
 				$context['og_image']    = '' !== $edition['thumbnail_url'] ? $edition['thumbnail_url'] : Penalis_Event_Schema::default_og_image_url();
+				$context['noindex']     = Penalis_Event_Policy::STATUS_DRAFT === $edition['status'];
+				if ( ! $context['noindex'] ) {
+					self::apply_seo_metadata( $context, $edition );
+				}
 				status_header( 200 );
 				break;
 
@@ -270,7 +288,56 @@ final class Penalis_Event_Frontend {
 				break;
 		}
 
-		self::$context = $context;
+		$context['noindex'] = $context['noindex'] || $context['not_found'];
+		self::$context     = $context;
+		remove_action( 'wp_head', 'rel_canonical' );
+	}
+
+	/**
+	 * Build the default title and description for a catalog, series, or edition.
+	 *
+	 * @param string              $route  Public route type.
+	 * @param array<string,mixed> $fields Saved settings or repository row.
+	 * @return array{page_title:string,description:string}
+	 */
+	public static function automatic_seo_text( string $route, array $fields ): array {
+		$description = wp_strip_all_tags( (string) ( $fields[ 'home' === $route ? 'home_description' : 'description' ] ?? '' ) );
+
+		switch ( $route ) {
+			case 'home':
+				$title = (string) $fields['home_heading'];
+				break;
+			case 'series':
+				$name  = (string) ( $fields['name'] ?? '' );
+				$title = '' !== $name ? $name . ' — Event Penalis' : '';
+				break;
+			case 'edition':
+				$series_name  = trim( (string) ( $fields['series_name'] ?? '' ) );
+				$edition_name = trim( (string) ( $fields['name'] ?? '' ) );
+				$title        = '' !== $series_name && 0 === stripos( $edition_name, $series_name )
+					? $edition_name
+					: trim( $series_name . ' ' . $edition_name );
+				$description  = wp_trim_words( $description, 28 );
+				break;
+		}
+
+		return array(
+			'page_title'  => $title ?? '',
+			'description' => '' !== $description ? $description : self::DEFAULT_META_DESCRIPTION,
+		);
+	}
+
+	/**
+	 * Apply optional SEO overrides on top of the route's automatic metadata.
+	 */
+	private static function apply_seo_metadata( array &$context, array $fields, string $prefix = '' ): void {
+		$title       = (string) ( $fields[ $prefix . 'seo_title' ] ?? '' );
+		$description = (string) ( $fields[ $prefix . 'meta_description' ] ?? '' );
+		$image       = Penalis_Event_Schema::og_image_url( (int) ( $fields[ $prefix . 'og_image_id' ] ?? 0 ) );
+
+		$context['page_title']  = '' !== $title ? $title : $context['page_title'];
+		$context['description'] = '' !== $description ? $description : $context['description'];
+		$context['og_image']    = '' !== $image ? $image : $context['og_image'];
 	}
 
 	/**
@@ -293,17 +360,9 @@ final class Penalis_Event_Frontend {
 			return $template;
 		}
 
-		$map = array(
-			'home'    => 'templates/event-home.php',
-			'series'  => 'templates/event-series.php',
-			'edition' => 'templates/event-edition.php',
-			'ticket'  => 'templates/event-ticket.php',
-			'checkin' => 'templates/event-checkin.php',
-		);
-
 		$route = (string) self::$context['route'];
-		if ( isset( $map[ $route ] ) ) {
-			$file = PENALIS_EVENT_DIR . $map[ $route ];
+		if ( isset( self::ROUTE_TEMPLATES[ $route ] ) ) {
+			$file = PENALIS_EVENT_DIR . self::ROUTE_TEMPLATES[ $route ];
 			if ( is_readable( $file ) ) {
 				return $file;
 			}
@@ -313,31 +372,41 @@ final class Penalis_Event_Frontend {
 	}
 
 	/**
-	 * Override `<title>` parts for Penalis Event routes.
+	 * Return the resolved event title after SEO plugins have filtered it.
 	 *
-	 * @param array<string,string> $parts Title parts.
-	 * @return array<string,string>
+	 * @param string $title Pre-filtered document title.
+	 * @return string
 	 */
-	public static function filter_document_title( $parts ) {
-		if ( ! empty( self::$context['page_title'] ) ) {
-			$parts['title'] = (string) self::$context['page_title'];
+	public static function filter_document_title( $title ) {
+		if ( empty( self::$context['route'] ) || '' === ( self::$context['page_title'] ?? '' ) ) {
+			return $title;
 		}
 
-		return $parts;
+		return esc_html( (string) self::$context['page_title'] );
 	}
 
 	/**
-	 * Print Open Graph, description, and `noindex` tags on Penalis Event routes.
+	 * Set the robots directives for private and unavailable event pages.
+	 *
+	 * @param array<string,bool|string> $robots Site-wide WordPress directives.
+	 * @return array<string,bool|string>
+	 */
+	public static function filter_robots( $robots ) {
+		if ( ! empty( self::$context['noindex'] ) ) {
+			return array( 'noindex' => true, 'nofollow' => true, 'noarchive' => true );
+		}
+
+		return $robots;
+	}
+
+	/**
+	 * Print canonical, description, and Open Graph tags for public event pages.
 	 *
 	 * @return void
 	 */
 	public static function render_meta_tags() {
-		if ( empty( self::$context['route'] ) ) {
+		if ( empty( self::$context['route'] ) || ! empty( self::$context['noindex'] ) ) {
 			return;
-		}
-
-		if ( ! empty( self::$context['noindex'] ) ) {
-			echo '<meta name="robots" content="noindex, nofollow, noarchive">' . "\n";
 		}
 
 		$title    = (string) ( self::$context['page_title'] ?? 'Event Penalis' );
@@ -345,18 +414,19 @@ final class Penalis_Event_Frontend {
 		$url      = (string) ( self::$context['canonical'] ?? '' );
 		$og_image = (string) ( self::$context['og_image'] ?? '' );
 
-		if ( '' !== $desc && empty( self::$context['noindex'] ) ) {
+		if ( '' !== $url ) {
+			echo '<link rel="canonical" href="' . esc_url( $url ) . '">' . "\n";
+			echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
+		}
+		if ( '' !== $desc ) {
 			echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
-			echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
 			echo '<meta property="og:description" content="' . esc_attr( $desc ) . '">' . "\n";
-			echo '<meta property="og:type" content="website">' . "\n";
-			if ( '' !== $url ) {
-				echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
-			}
-			if ( '' !== $og_image ) {
-				echo '<meta property="og:image" content="' . esc_url( $og_image ) . '">' . "\n";
-				echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-			}
+		}
+		echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
+		echo '<meta property="og:type" content="website">' . "\n";
+		if ( '' !== $og_image ) {
+			echo '<meta property="og:image" content="' . esc_url( $og_image ) . '">' . "\n";
+			echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
 		}
 	}
 
