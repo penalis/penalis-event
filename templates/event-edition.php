@@ -189,7 +189,13 @@ get_header();
 					<section class="pe-card pe-register-card">
 						<div class="pe-register-card__head">
 							<h2 id="pe-register-heading" class="pe-register-card__title">
-								<?php echo $is_finished ? 'Acara Selesai' : 'Registrasi Acara'; ?>
+								<?php if ( $is_open ) : ?>
+									Pendaftaran Peserta
+								<?php elseif ( $is_finished ) : ?>
+									Acara Selesai
+								<?php else : ?>
+									Info Pendaftaran
+								<?php endif; ?>
 							</h2>
 							<span class="pe-badge pe-badge--<?php echo esc_attr( $status ); ?>">
 								<?php echo esc_html( $status_label ); ?>
@@ -198,7 +204,7 @@ get_header();
 
 						<?php if ( $is_open ) : ?>
 							<p class="pe-muted pe-register-card__lead">
-								Isi data di bawah ini untuk registrasi dan mengamankan slot. Setelah mendaftar, e-ticket akan langsung ditampilkan tanpa perlu membuat akun.
+								Isi data di bawah ini untuk registrasi dan mengamankan slot. Setelah mendaftar, e-ticket dan undangan akan langsung ditampilkan.
 							</p>
 
 							<form
@@ -223,9 +229,8 @@ get_header();
 								</div>
 
 								<div class="pe-field">
-									<label for="pe-phone">Nomor HP / WhatsApp <span class="pe-req" aria-hidden="true">*</span></label>
+									<label for="pe-phone">Nomor WhatsApp <span class="pe-req" aria-hidden="true">*</span></label>
 									<input id="pe-phone" name="phone" type="tel" required autocomplete="tel" maxlength="25" placeholder="081234567890">
-									<p class="pe-field-help">Digunakan panitia untuk verifikasi kehadiran di lokasi.</p>
 									<p class="pe-field-error" id="pe-error-phone" hidden></p>
 								</div>
 
@@ -248,7 +253,7 @@ get_header();
 								<?php endif; ?>
 
 								<div class="pe-field">
-									<label for="pe-notes">Catatan Tambahan <span class="pe-opt">(Opsional)</span></label>
+									<label for="pe-notes">Catatan <span class="pe-opt">(Opsional)</span></label>
 									<textarea id="pe-notes" name="notes" rows="2" maxlength="300" placeholder="Pesan atau kebutuhan khusus untuk panitia..."></textarea>
 								</div>
 
@@ -270,12 +275,12 @@ get_header();
 								<p class="pe-field-error" id="pe-error-privacy_consent" hidden></p>
 
 								<button type="submit" class="pe-btn pe-btn--primary pe-btn--full pe-btn--lg" id="pe-submit-btn">
-									Daftar &amp; Dapatkan E-Ticket
+									Registrasi
 								</button>
 							</form>
 						<?php elseif ( $is_finished ) : ?>
 							<p class="pe-muted pe-register-card__lead">
-								Acara ini telah terlaksana. Terima kasih kepada seluruh peserta yang sudah hadir dan ikut meramaikan ruang temu Penalis.
+								Acara ini telah terlaksana. Terima kasih kepada seluruh partisipan yang sudah hadir dan ikut meramaikan acara <?php echo esc_html( $seg_name ); ?> ini.
 							</p>
 
 							<?php if ( '' !== $rev_url || '' !== $doc_url ) : ?>
@@ -328,18 +333,18 @@ get_header();
 								$state_copy = array(
 									'Waktu Pendaftaran Berakhir',
 									'' !== $close_at_wib
-										? sprintf( 'Pendaftaran online telah berakhir pada %s. Sampai jumpa di agenda Penalis berikutnya!', $close_at_wib )
-										: 'Waktu pendaftaran untuk fragmen ini telah berakhir. Sampai jumpa di agenda Penalis berikutnya!',
+										? sprintf( 'Pendaftaran acara ini telah berakhir pada %s. Sampai jumpa di agenda Penalis berikutnya!', $close_at_wib )
+										: 'Waktu pendaftaran untuk acara ini telah berakhir. Sampai jumpa di agenda Penalis berikutnya!',
 								);
 							} else {
 								$notice_map = array(
 									Penalis_Event_Policy::STATUS_COMING_SOON => array( 'Coming Soon', 'Acara ini sedang dipersiapkan. Jadwal lengkap dan pendaftaran akan segera diumumkan.' ),
-									Penalis_Event_Policy::STATUS_SCHEDULED   => array( 'Pendaftaran Segera Dibuka', 'Pendaftaran untuk fragmen ini belum dibuka. Pantau terus pengumuman resmi Penalis.' ),
-									Penalis_Event_Policy::STATUS_FULL        => array( 'Kuota Penuh', 'Kuota peserta untuk fragmen ini telah terisi penuh. Sampai jumpa di agenda Penalis berikutnya!' ),
-									Penalis_Event_Policy::STATUS_CLOSED      => array( 'Pendaftaran Ditutup', 'Pendaftaran online untuk fragmen ini telah ditutup oleh panitia.' ),
-									Penalis_Event_Policy::STATUS_CANCELLED   => array( 'Acara Dibatalkan', 'Mohon maaf, acara ini dibatalkan. Pantau informasi terbaru dari panitia.' ),
+									Penalis_Event_Policy::STATUS_SCHEDULED   => array( 'Pendaftaran Segera Dibuka', 'Pendaftaran untuk acara ini belum dibuka. Pantau terus pengumuman resmi Penalis.' ),
+									Penalis_Event_Policy::STATUS_FULL        => array( 'Kuota Penuh', 'Kuota peserta untuk acara ini telah terisi penuh. Sampai jumpa di agenda Penalis berikutnya!' ),
+									Penalis_Event_Policy::STATUS_CLOSED      => array( 'Pendaftaran Ditutup', 'Pendaftaran untuk acara ini telah ditutup oleh panitia.' ),
+									Penalis_Event_Policy::STATUS_CANCELLED   => array( 'Acara Dibatalkan', 'Mohon maaf, acara ini dibatalkan. Pantau informasi terbaru di media sosial Penalis.' ),
 								);
-								$state_copy = $notice_map[ $status ] ?? array( 'Pendaftaran Tidak Tersedia', 'Saat ini pendaftaran untuk fragmen ini sedang tidak aktif.' );
+								$state_copy = $notice_map[ $status ] ?? array( 'Pendaftaran Tidak Tersedia', 'Saat ini pendaftaran untuk acara ini sedang tidak aktif.' );
 							}
 							?>
 							<div class="pe-status-box pe-status-box--<?php echo esc_attr( $status ); ?>">

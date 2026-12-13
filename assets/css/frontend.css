@@ -1249,12 +1249,6 @@
 	box-shadow: var(--penalis-senator-ring);
 }
 
-.penalis-event-root .pe-field-help {
-	margin: 0.32rem 0 0;
-	font-size: 0.8rem;
-	color: var(--penalis-muted);
-}
-
 .penalis-event-root .pe-field-error {
 	margin: 0.32rem 0 0;
 	font-size: 0.82rem;
