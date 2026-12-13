@@ -111,7 +111,7 @@
 			return;
 		}
 		if (!payload.privacy_consent) {
-			showFieldError('privacy_consent', 'Kamu harus menyetujui Ketentuan Layanan dan Kebijakan Privasi sebelum mendaftar.');
+			showFieldError('privacy_consent', form.getAttribute('data-consent-error') || 'Centang kotak persetujuan sebelum mendaftar.');
 			return;
 		}
 

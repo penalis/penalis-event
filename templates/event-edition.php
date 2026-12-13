@@ -213,6 +213,7 @@ get_header();
 								novalidate
 								data-endpoint="<?php echo esc_url( rest_url( Penalis_Event_Rest_Api::NAMESPACE . '/register' ) ); ?>"
 								data-edition-id="<?php echo esc_attr( (string) $edition['id'] ); ?>"
+								data-consent-error="<?php echo esc_attr( Penalis_Event_Policy::registration_consent_error( '' !== $terms_url ) ); ?>"
 							>
 								<div id="pe-form-alert" class="pe-alert pe-alert--danger" role="alert" hidden></div>
 

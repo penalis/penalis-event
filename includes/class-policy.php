@@ -503,6 +503,18 @@ final class Penalis_Event_Policy {
 	}
 
 	/**
+	 * Return the registration error for the legal links shown in the form.
+	 *
+	 * @param bool $has_terms Whether the Terms of Service link is configured.
+	 * @return string
+	 */
+	public static function registration_consent_error( $has_terms ) {
+		return $has_terms
+			? 'Kamu harus menyetujui Ketentuan Layanan dan Kebijakan Privasi sebelum mendaftar.'
+			: 'Kamu harus menyetujui Kebijakan Privasi sebelum mendaftar.';
+	}
+
+	/**
 	 * Sanitize a relative path (`/kebijakan-privasi/`) or `http(s)` URL.
 	 *
 	 * Rejects unsafe schemes (`javascript:`, `data:`, protocol-relative `//`).

@@ -159,4 +159,4 @@ Server-rendered templates pass structured configuration to the vanilla TypeScrip
 
 ### `assets/js/event-register.js` (`templates/event-edition.php`)
 
-Reads `data-endpoint` (`rest_url( 'penalis-event/v1/register' )`) and `data-edition-id` directly from `#pe-register-form`, submits via `fetch()`, highlights field errors inline (`#pe-error-<field>`), and redirects immediately to `result.ticketUrl` on HTTP `201`.
+Reads `data-endpoint`, `data-edition-id`, and `data-consent-error` from `#pe-register-form`. The consent error names the legal links shown in the form and uses the same copy as REST validation. The script submits via `fetch()`, highlights errors inline (`#pe-error-<field>`), and redirects to `result.ticketUrl` on HTTP `201`.

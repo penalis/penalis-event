@@ -493,9 +493,7 @@ final class Penalis_Event_Repository {
 			return new WP_Error( 'validation_error', 'Format alamat email tidak valid.', array( 'status' => 422, 'field' => 'email' ) );
 		}
 		if ( ! $consent ) {
-			$msg = '' !== (string) ( $settings['terms_url'] ?? '' )
-				? 'Kamu harus menyetujui Ketentuan Layanan dan Kebijakan Privasi sebelum mendaftar.'
-				: 'Kamu harus menyetujui Kebijakan Privasi sebelum mendaftar.';
+			$msg = Penalis_Event_Policy::registration_consent_error( '' !== (string) ( $settings['terms_url'] ?? '' ) );
 			return new WP_Error( 'validation_error', $msg, array( 'status' => 422, 'field' => 'privacy_consent' ) );
 		}
 
