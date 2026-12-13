@@ -32,14 +32,14 @@ penalis-event/
 │   ├── class-policy.php               Pure PHP domain rules (WP-independent for fast unit tests)
 │   ├── class-rate-limiter.php         Transient IP rate limiter with trusted proxy CIDR support
 │   ├── class-repository.php           CRUD & atomic transactional operations (GET_LOCK + FOR UPDATE)
-│   ├── class-rest-api.php             /wp-json/penalis-event/v1/register & /checkin endpoints
+│   ├── class-rest-api.php             Registration, QR check-in, and manual ticket-code check-in REST endpoints
 │   ├── class-frontend.php             /event/* rewrite rules, router, OG/noindex meta, Vite manifest loader
 │   └── class-admin.php                wp-admin console (Semua Event, Segmen Event, Scanner Check-in, Pengaturan) + WP Dashboard widget
 ├── src/
 │   ├── ticket.ts                      E-Ticket QR canvas, dynamic-height PNG renderer, copy link & Share Card trigger
 │   ├── share-card.ts                  QR-free Story (9:16) & Feed (1:1) Canvas 2D generator + custom Canva template
 │   ├── share-card-modal.ts            Accessible Share Card preview & Web Share / PNG download dialog
-│   └── checkin.ts                     Rear-camera QR scanner (@zxing/browser), 3.5s debounce, audio chime, scan history
+│   └── checkin.ts                     Rear-camera QR scanner, manual ticket-code lookup and confirmation, session history
 ├── templates/
 │   ├── event-home.php                 /event/ — Segment catalog
 │   ├── event-series.php               /event/<segmen>/ — Segment detail & fragment cards

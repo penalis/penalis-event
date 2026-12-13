@@ -2,12 +2,13 @@ import { BrowserQRCodeReader, IScannerControls } from '@zxing/browser';
 
 interface CheckinConfig {
   endpoint: string;
+  manualEndpoint: string;
   nonce: string;
 }
 
 interface CheckinParticipant {
   name: string;
-  instagram: string;
+  instagram?: string;
   attendanceCategory: string;
   ticketCode: string;
   eventTitle: string;
@@ -19,6 +20,12 @@ interface CheckinResponse {
   code: 'checked_in' | 'already_checked_in' | 'cancelled' | 'invalid' | string;
   message: string;
   participant?: CheckinParticipant;
+  confirmation?: string;
+}
+
+interface ManualConfirmation {
+  ticket_code: string;
+  confirmation: string;
 }
 
 function loadConfig(): CheckinConfig | null {
@@ -74,6 +81,25 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+async function requestCheckin(endpoint: string, nonce: string, params: Record<string, string>): Promise<CheckinResponse> {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-WP-Nonce': nonce,
+    },
+    body: JSON.stringify(params),
+  });
+
+  return response.json().catch(() => ({
+    ok: false,
+    code: 'invalid',
+    message: 'Respons server tidak valid.',
+  })) as Promise<CheckinResponse>;
+}
+
 async function initCheckinScanner(): Promise<void> {
   const config = loadConfig();
   if (!config) {
@@ -86,8 +112,11 @@ async function initCheckinScanner(): Promise<void> {
   const cameraSelect = document.getElementById('pe-camera-select') as HTMLSelectElement | null;
   const resultEl = document.getElementById('pe-checkin-result');
   const manualForm = document.getElementById('pe-manual-checkin-form') as HTMLFormElement | null;
-  const manualInput = document.getElementById('pe-manual-token') as HTMLInputElement | null;
+  const manualInput = document.getElementById('pe-manual-ticket-code') as HTMLInputElement | null;
   const manualBtn = document.getElementById('pe-manual-submit-btn') as HTMLButtonElement | null;
+  const manualResult = document.getElementById('pe-manual-result');
+  const manualActions = document.getElementById('pe-manual-actions');
+  const manualConfirm = document.getElementById('pe-manual-confirm-btn') as HTMLButtonElement | null;
   const historyList = document.getElementById('pe-history-list');
   const historyCount = document.getElementById('pe-history-count');
 
@@ -97,7 +126,7 @@ async function initCheckinScanner(): Promise<void> {
   let inFlight = false;
   let lastToken = '';
   let lastTokenAt = 0;
-  let totalScans = 0;
+  let totalAttempts = 0;
 
   const setStatus = (text: string) => {
     if (statusEl) {
@@ -109,12 +138,12 @@ async function initCheckinScanner(): Promise<void> {
     if (!historyList) {
       return;
     }
-    if (totalScans === 0) {
+    if (totalAttempts === 0) {
       historyList.innerHTML = '';
     }
-    totalScans += 1;
+    totalAttempts += 1;
     if (historyCount) {
-      historyCount.textContent = `${totalScans} scan`;
+      historyCount.textContent = `${totalAttempts} percobaan`;
     }
 
     const now = new Date();
@@ -148,8 +177,8 @@ async function initCheckinScanner(): Promise<void> {
     historyList.prepend(li);
   };
 
-  const renderResult = (res: CheckinResponse) => {
-    if (!resultEl) {
+  const renderResult = (target: HTMLElement | null, res: CheckinResponse) => {
+    if (!target) {
       return;
     }
     const tone =
@@ -157,34 +186,36 @@ async function initCheckinScanner(): Promise<void> {
         ? 'success'
         : res.code === 'already_checked_in'
           ? 'warning'
-          : 'danger';
+          : res.code === 'ready'
+            ? 'info'
+            : 'danger';
 
-    resultEl.className = `pe-checkin-result pe-checkin-result--${tone}`;
-    resultEl.hidden = false;
+    target.className = `pe-checkin-result pe-checkin-result--${tone}`;
+    target.hidden = false;
 
     const p = res.participant;
     const metaHtml = p
       ? `<p class="pe-checkin-result__meta">
-          <strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.instagram)})<br>
+          <strong>${escapeHtml(p.name)}</strong>${p.instagram ? ` (${escapeHtml(p.instagram)})` : ''}<br>
           ${escapeHtml(p.attendanceCategory)} &middot; <code>${escapeHtml(p.ticketCode)}</code><br>
           <span>${escapeHtml(p.eventTitle)}</span>
         </p>`
       : '';
 
-    resultEl.innerHTML = `
+    target.innerHTML = `
       <p class="pe-checkin-result__title">${escapeHtml(res.message)}</p>
       ${metaHtml}
     `;
   };
 
-  const submitToken = async (rawValue: string, fromCamera: boolean): Promise<void> => {
+  const submitToken = async (rawValue: string): Promise<void> => {
     const trimmed = rawValue.trim();
     if (!trimmed) {
       return;
     }
 
     const now = Date.now();
-    if (fromCamera && trimmed === lastToken && now - lastTokenAt < 3500) {
+    if (trimmed === lastToken && now - lastTokenAt < 3500) {
       return;
     }
     if (inFlight) {
@@ -194,29 +225,11 @@ async function initCheckinScanner(): Promise<void> {
     inFlight = true;
     lastToken = trimmed;
     lastTokenAt = now;
-    if (fromCamera) {
-      setStatus('Memverifikasi tiket...');
-    }
+    setStatus('Memverifikasi tiket...');
 
     try {
-      const response = await fetch(config.endpoint, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-WP-Nonce': config.nonce,
-        },
-        body: JSON.stringify({ token: trimmed }),
-      });
-
-      const data = (await response.json().catch(() => ({
-        ok: false,
-        code: 'invalid',
-        message: 'Respons server tidak valid.',
-      }))) as CheckinResponse;
-
-      renderResult(data);
+      const data = await requestCheckin(config.endpoint, config.nonce, { token: trimmed });
+      renderResult(resultEl, data);
       appendHistory(data);
 
       if (data.ok && data.code === 'checked_in') {
@@ -232,7 +245,7 @@ async function initCheckinScanner(): Promise<void> {
         code: 'network_error',
         message: 'Koneksi gagal. Periksa jaringan lalu coba pindai lagi.',
       };
-      renderResult(errRes);
+      renderResult(resultEl, errRes);
       playBeep('error');
     } finally {
       inFlight = false;
@@ -285,7 +298,7 @@ async function initCheckinScanner(): Promise<void> {
 
       controls = await reader.decodeFromVideoDevice(deviceId, videoEl, (result) => {
         if (result) {
-          void submitToken(result.getText(), true);
+          void submitToken(result.getText());
         }
       });
 
@@ -321,23 +334,75 @@ async function initCheckinScanner(): Promise<void> {
     });
   }
 
-  if (manualForm && manualInput) {
-    manualForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const val = manualInput.value.trim();
-      if (!val) {
+  if (manualForm && manualInput && manualBtn && manualResult && manualActions && manualConfirm) {
+    let pending: ManualConfirmation | null = null;
+
+    const submitManual = async (confirmation?: ManualConfirmation): Promise<void> => {
+      const code = confirmation?.ticket_code ?? manualInput.value.trim();
+      if (!code || manualBtn.disabled) {
         return;
       }
-      if (manualBtn) {
-        manualBtn.disabled = true;
-      }
-      await submitToken(val, false);
-      manualInput.value = '';
-      manualInput.focus();
-      if (manualBtn) {
+      pending = null;
+      manualBtn.disabled = true;
+      manualConfirm.disabled = true;
+      manualInput.readOnly = true;
+      const actionBtn = confirmation ? manualConfirm : manualBtn;
+      const actionLabel = actionBtn.textContent;
+      actionBtn.textContent = confirmation ? 'Mencatat...' : 'Mencari...';
+
+      try {
+        const data = await requestCheckin(config.manualEndpoint, config.nonce, {
+          ticket_code: code,
+          ...(confirmation ? { confirmation: confirmation.confirmation } : {}),
+        });
+        renderResult(manualResult, data);
+        if (!confirmation && data.ok && data.code === 'ready' && data.participant && data.confirmation) {
+          pending = { ticket_code: data.participant.ticketCode, confirmation: data.confirmation };
+        }
+        if (confirmation) {
+          appendHistory(data);
+          if (data.code === 'checked_in') {
+            manualInput.value = '';
+            playBeep('success');
+          } else {
+            playBeep(data.code === 'already_checked_in' ? 'warn' : 'error');
+          }
+        }
+      } catch {
+        renderResult(manualResult, {
+          ok: false,
+          code: 'network_error',
+          message: 'Koneksi gagal. Periksa jaringan lalu cari tiket lagi.',
+        });
+      } finally {
+        actionBtn.textContent = actionLabel;
         manualBtn.disabled = false;
+        manualConfirm.disabled = false;
+        manualInput.readOnly = false;
+        manualActions.hidden = !pending;
+        if (pending) {
+          manualResult.focus();
+        } else {
+          manualInput.focus();
+        }
+      }
+    };
+
+    manualInput.addEventListener('input', () => {
+      pending = null;
+      manualActions.hidden = true;
+      manualResult.hidden = true;
+    });
+    manualForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void submitManual();
+    });
+    manualConfirm.addEventListener('click', () => {
+      if (pending) {
+        void submitManual(pending);
       }
     });
+    manualBtn.disabled = false;
   }
 
   // Attempt auto-start camera on load; falls back gracefully if permission is blocked.

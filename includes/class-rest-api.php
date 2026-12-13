@@ -51,6 +51,16 @@ final class Penalis_Event_Rest_Api {
 				'permission_callback' => array( __CLASS__, 'can_checkin' ),
 			)
 		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/checkin/manual',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'handle_manual_checkin' ),
+				'permission_callback' => array( __CLASS__, 'can_checkin' ),
+			)
+		);
 	}
 
 	/**
@@ -165,16 +175,9 @@ final class Penalis_Event_Rest_Api {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function handle_checkin( WP_REST_Request $request ) {
-		// Rate limit for venue scanning configured in Penalis Event -> Pengaturan -> Keamanan & Data.
-		$settings      = Penalis_Event_Schema::settings();
-		$scan_limit    = (int) $settings['checkin_rate_limit'];
-		$scan_window   = (int) $settings['checkin_rate_window'] * 60;
-		if ( ! Penalis_Event_Rate_Limiter::hit( 'checkin', $scan_limit, $scan_window ) ) {
-			return new WP_Error(
-				'penalis_event_rate_limited',
-				'Terlalu banyak permintaan scan dalam satu menit. Tunggu sebentar lalu lanjutkan.',
-				array( 'status' => 429 )
-			);
+		$rate_error = self::checkin_rate_error();
+		if ( $rate_error ) {
+			return $rate_error;
 		}
 
 		$params = $request->get_json_params();
@@ -186,5 +189,52 @@ final class Penalis_Event_Rest_Api {
 		$result    = Penalis_Event_Repository::checkin_by_token( $raw_input, get_current_user_id() );
 
 		return new WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * Look up a ticket code or confirm a lookup made by the same staff user.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_manual_checkin( WP_REST_Request $request ) {
+		$rate_error = self::checkin_rate_error();
+		if ( $rate_error ) {
+			return $rate_error;
+		}
+
+		$params      = $request->get_json_params();
+		$ticket_code = Penalis_Event_Policy::normalize_ticket_code( $params['ticket_code'] ?? null );
+		if ( '' === $ticket_code ) {
+			return new WP_Error( 'penalis_event_invalid_ticket_code', 'Masukkan ID Tiket yang valid, misalnya PENA-HRT3-0002.', array( 'status' => 400 ) );
+		}
+
+		$nonce_action = 'penalis_event_confirm_ticket_' . $ticket_code;
+		$confirm      = array_key_exists( 'confirmation', $params );
+		if ( $confirm && ( ! is_string( $params['confirmation'] ) || ! wp_verify_nonce( $params['confirmation'], $nonce_action ) ) ) {
+			return new WP_Error( 'penalis_event_invalid_confirmation', 'Konfirmasi tidak berlaku. Cari tiket lagi sebelum check-in.', array( 'status' => 403 ) );
+		}
+
+		$result = Penalis_Event_Repository::checkin_by_ticket_code( $ticket_code, get_current_user_id(), $confirm );
+		if ( 'ready' === $result['code'] ) {
+			$result['confirmation'] = wp_create_nonce( $nonce_action );
+		}
+
+		return new WP_REST_Response( $result, 200 );
+	}
+
+	private static function checkin_rate_error() {
+		$settings    = Penalis_Event_Schema::settings();
+		$scan_limit  = (int) $settings['checkin_rate_limit'];
+		$scan_window = (int) $settings['checkin_rate_window'] * 60;
+		if ( Penalis_Event_Rate_Limiter::hit( 'checkin', $scan_limit, $scan_window ) ) {
+			return null;
+		}
+
+		return new WP_Error(
+			'penalis_event_rate_limited',
+			'Terlalu banyak permintaan check-in dalam satu menit. Tunggu sebentar lalu lanjutkan.',
+			array( 'status' => 429 )
+		);
 	}
 }

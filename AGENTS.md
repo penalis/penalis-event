@@ -29,7 +29,7 @@ Core UX invariants (do not break these):
 - `includes/class-policy.php` — Pure PHP domain rules (manual vs real-time `effective_status()`, WIB `Asia/Jakarta` <-> UTC datetime helpers, Indonesian long/short date & time formatters, Indonesian phone & IG normalization, slug & ticket prefix normalization, 192-bit bearer token generation + SHA-256 hashing, token extraction from URL or bare hex, ticket code formatting, safe legal URL sanitization, IPv4/IPv6 CIDR trusted proxy & client IP resolution, CSV formula neutralization, custom Canva invitation config sanitization). Keep this class free of WordPress runtime dependencies so plain-PHP unit tests stay fast.
 - `includes/class-rate-limiter.php` — Transient IP rate limiter using configurable limits/windows and anti-spoofing trusted proxy IP resolution.
 - `includes/class-repository.php` — CRUD and atomic concurrency operations for series, editions, and registrations.
-- `includes/class-rest-api.php` — `/wp-json/penalis-event/v1/register` (public + honeypot + configurable rate limit) and `/wp-json/penalis-event/v1/checkin` (staff `edit_others_posts` + `X-WP-Nonce` + configurable rate limit).
+- `includes/class-rest-api.php` — `/wp-json/penalis-event/v1/register` (public + honeypot + configurable rate limit), plus staff `/checkin` and `/checkin/manual` routes (`edit_others_posts` + `X-WP-Nonce` + shared check-in rate limit).
 - `includes/class-frontend.php` — Rewrite rules, query vars, template router, OG/noindex meta tags, `DONOTCACHEPAGE` + `nocache_headers()`, and Vite `build/manifest.json` loader.
 - `includes/class-admin.php` — `wp-admin` **Penalis Event** console (`Semua Event`, `Segmen Event`, `Scanner Check-in`, and 2-column vertical sidebar **Pengaturan** across 4 tabs: `Umum & Brand`, `Dukung Penalis`, `Registrasi & Fragmen`, `Keamanan & Data`).
 - `templates/` — `event-home.php`, `event-series.php`, `event-edition.php`, `event-ticket.php`, `event-checkin.php`, and `partials/` (`support-section.php`, `donation-modal.php`, `qris-dialog.php`).
@@ -37,7 +37,7 @@ Core UX invariants (do not break these):
 - `src/` — Vite TypeScript entrypoints and modules:
   - `src/ticket.ts` (`qrcode` + dynamic-height Canvas 2D PNG E-Ticket renderer + copy-link + Share Card modal trigger)
   - `src/share-card.ts` & `src/share-card-modal.ts` (QR-free invitation Share Card generator for Story `9:16` / Feed `1:1` + custom Canva Story `9:16` template rendering)
-  - `src/checkin.ts` (`@zxing/browser` rear-camera QR scanner + 3.5s scan debounce + Web Audio chime + manual fallback + session scan log)
+  - `src/checkin.ts` (`@zxing/browser` rear-camera QR scanner + 3.5s scan debounce + Web Audio chime + manual ticket-code lookup and confirmation + session history)
 - `tests/run-tests.php` — Plain-PHP unit tests for `Penalis_Event_Policy`.
 
 ---
@@ -64,7 +64,7 @@ Admin capabilities:
 2. **No PII on public ticket page:** `lookup_ticket_by_token()` and `templates/event-ticket.php` must **never** expose phone number, email address, or personal notes.
 3. **Single-source-of-truth effective status:** Stored status is never overwritten to `full`; `Penalis_Event_Policy::effective_status()` evaluates WIB schedule windows and `registration_count >= capacity` in real time for display and inside the registration transaction so cancellations or capacity increases reopen registration automatically before the deadline.
 4. **Atomic capacity & duplicate enforcement:** `register_participant()` acquires a per-edition MySQL advisory lock (`GET_LOCK('penalis_event_reg_<id>', 5)`) and runs inside `START TRANSACTION` with `SELECT ... FOR UPDATE` on the edition row. Active duplicates are checked by `normalized_phone` where `status IN ('confirmed', 'checked_in')`.
-5. **Atomic check-in:** `checkin_by_token()` performs a single conditional `UPDATE ... WHERE ticket_token_hash = %s AND status = 'confirmed' AND checked_in_at IS NULL` so simultaneous scans cannot double check-in.
+5. **Atomic check-in:** QR scans and manual ticket-code confirmations use the same conditional update (`status = 'confirmed' AND checked_in_at IS NULL`). Manual lookup is read-only and confirmation requires the nonce returned for that ticket code.
 6. **Trusted proxy anti-spoofing:** Proxy headers (`CF-Connecting-IP`, `X-Forwarded-For`) are honored ONLY when `REMOTE_ADDR` matches a configured IP/CIDR entry in `trusted_proxies`.
 7. **CSV safety:** Always emit UTF-8 BOM (`\xEF\xBB\xBF`) and pass every cell through `Penalis_Event_Policy::sanitize_csv_cell()` to neutralize `=`, `+`, `-`, `@`, `\t`, `\r`.
 8. **Cache bypass:** All `/wp-json/penalis-event/*` responses and dynamic `/event/*` routes must never be cached by WP Super Cache or reverse proxies.

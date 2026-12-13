@@ -79,6 +79,11 @@ assert_same( '', Penalis_Event_Policy::extract_token_from_input( 'not-a-valid-to
 // 5. Ticket code formatting
 assert_same( 'PEN-HRT2-0042', Penalis_Event_Policy::format_ticket_code( 'Hari Raya Tulisan', 'fragmen-2', 42 ), 'Formats readable ticket code' );
 assert_same( 'PEN-BK1-0001', Penalis_Event_Policy::format_ticket_code( 'Bahas Karya', 'edisi-1', 1 ), 'Pads sequence to 4 digits' );
+assert_same( 'PENA-HRT3-0002', Penalis_Event_Policy::normalize_ticket_code( ' pena–hrt3–0002 ' ), 'Normalizes typed ticket code and display dashes' );
+assert_same( 'PEN-HRT-10000', Penalis_Event_Policy::normalize_ticket_code( 'PEN-HRT-10000' ), 'Accepts a fragment without a number and a longer ticket sequence' );
+assert_same( '', Penalis_Event_Policy::normalize_ticket_code( 'https://penalis.com/event/t/' . str_repeat( 'a', 48 ) . '/' ), 'Rejects ticket URLs for code lookup' );
+assert_same( '', Penalis_Event_Policy::normalize_ticket_code( str_repeat( 'a', 48 ) ), 'Rejects bearer tokens for code lookup' );
+assert_same( '', Penalis_Event_Policy::normalize_ticket_code( array( 'PEN-HRT3-0002' ) ), 'Rejects non-string ticket codes' );
 
 // 6. CSV formula injection neutralization
 assert_same( "'=SUM(A1:A2)", Penalis_Event_Policy::sanitize_csv_cell( '=SUM(A1:A2)' ), 'Prefixes leading =' );

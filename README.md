@@ -54,8 +54,8 @@ Vite — with no external SaaS backend and no React runtime overhead.
   recruitment card.
 - **Staff QR Check-in Scanner (`/event/check-in/`)** — Staff-only
   (`edit_others_posts`) two-column workspace with rear-camera scanning
-  (`@zxing/browser`), 3.5-second scan debounce, Web Audio chime, manual
-  token/URL fallback, and session scan log.
+  (`@zxing/browser`), 3.5-second scan debounce, Web Audio chime, ticket-code
+  lookup and confirmation for manual check-in, and session history.
 - **Centralized `wp-admin` Console (`Penalis Event`)** — Manage **Segmen
   Event**, **Fragmen** (including **Ulasan** & **Dokumentasi** links for
   finished events), participant search/filter, manual check-in, capacity-releasing
@@ -138,7 +138,7 @@ Detailed technical documentation is maintained in [`docs/`](docs/):
   map, InnoDB table schemas (v5), lifecycle & `effective_status()` state machine,
   public routes, Share Card & E-Ticket rendering, and Settings architecture.
 - [**REST API & Frontend Contracts**](docs/rest-api.md) — Reference for
-  `penalis-event/v1/register` and `penalis-event/v1/checkin`, HTTP status codes,
+  `penalis-event/v1/register`, `penalis-event/v1/checkin`, and `penalis-event/v1/checkin/manual`, HTTP status codes,
   validation errors, and inline JSON bootstrap payloads.
 - [**Security, Privacy & Concurrency Model**](docs/security.md) — Trust
   boundaries, 192-bit SHA-256 bearer tokens, no-PII ticket invariant, MySQL

@@ -83,7 +83,7 @@ Public endpoint that registers a participant for an open edition and immediately
 Staff-only endpoint called by the venue QR Check-in Scanner (`/event/check-in/`) to mark a ticket holder as checked in.
 
 - **Authentication:** Logged-in WordPress user with `edit_others_posts` (Editor or Administrator) plus valid `X-WP-Nonce` (`wp_rest`).
-- **Rate limit:** Configured under **Keamanan & Data** (default: `120` scans per `1` minute per IP).
+- **Rate limit:** Configured under **Keamanan & Data** (default: `120` check-in requests per minute per IP, shared with manual lookup and confirmation).
 
 #### Request Body
 
@@ -93,32 +93,39 @@ Staff-only endpoint called by the venue QR Check-in Scanner (`/event/check-in/`)
 
 #### Responses
 
-Always returns HTTP **`200 OK`** for structured scanner outcomes (with `status` indicating the UI state):
+Returns HTTP **`200 OK`** for structured scanner outcomes (with `code` indicating the UI state):
 
 - **`checked_in`** — First valid scan; attendance recorded atomically:
   ```json
   {
     "ok": true,
-    "status": "checked_in",
-    "message": "Check-in berhasil!",
-    "ticket": {
+    "code": "checked_in",
+    "message": "Check-in berhasil! Peserta dipersilakan masuk.",
+    "participant": {
       "ticketCode": "PEN-HRT2-0001",
       "name": "Siti Sukentari",
       "instagram": "@sukentari",
       "attendanceCategory": "Umum",
-      "seriesName": "Hari Raya Tulisan",
-      "editionName": "Fragmen 2",
+      "eventTitle": "Hari Raya Tulisan — Fragmen 2",
       "checkedInAt": "2026-12-27 15:04:12"
     }
   }
   ```
-- **`already_checked_in`** — Ticket was already scanned earlier (includes existing `ticket` and `checkedInAt`).
+- **`already_checked_in`** — Attendance was already recorded (includes `participant.checkedInAt`).
 - **`cancelled`** — Ticket was cancelled by organizers and is invalid for entry.
-- **`invalid_token`** / **`not_found`** — Malformed input or unknown token hash.
+- **`invalid`** — Malformed input or unknown token hash.
 
 Error statuses:
 - **`401 Unauthorized`** / **`403 Forbidden`** — Guest or user without `edit_others_posts` (`penalis_event_forbidden`).
 - **`429 Too Many Requests`** — Scanner rate limit exceeded (`penalis_event_rate_limited`).
+
+### `POST /wp-json/penalis-event/v1/checkin/manual`
+
+Uses the same staff permissions, REST nonce, and rate limit as `/checkin`.
+
+- **Lookup:** Send JSON `{ "ticket_code": "PENA-HRT3-0002" }`. A valid, unused ticket returns `code: "ready"`, `participant` (name, ticket code, attendance category, and event title), and a `confirmation` nonce tied to the staff session and ticket code. Lookup leaves attendance untouched.
+- **Confirm:** Send the same `ticket_code` and the returned `confirmation` in JSON. Confirmation atomically records attendance and returns the same outcome codes as the QR endpoint. A missing or expired nonce in a confirmation attempt requires a fresh lookup.
+- The endpoint normalizes case and common dash variants. An invalid ticket code returns HTTP **400**, and an invalid confirmation returns HTTP **403**. Full ticket URLs and bare tokens are outside the accepted code format.
 
 ---
 
@@ -142,11 +149,12 @@ Server-rendered templates pass structured configuration to the vanilla TypeScrip
 | `logoUrl`, `iconUrl` | Resolved brand wordmark and watermark icon URLs from `Penalis_Event_Schema`. |
 | `customTemplate` | Optional `{ imageUrl, thumbUrl, config }` for per-edition custom Canva Story `9:16` templates. |
 
-### `#penalis-event-checkin-config` (`templates/event-checkin.php` → `src/checkin.ts`)
+### `#penalis-event-checkin-data` (`templates/event-checkin.php` → `src/checkin.ts`)
 
 | Key | Description |
 | --- | --- |
 | `endpoint` | `rest_url( 'penalis-event/v1/checkin' )`. |
+| `manualEndpoint` | `rest_url( 'penalis-event/v1/checkin/manual' )`. |
 | `nonce` | `wp_create_nonce( 'wp_rest' )`. |
 
 ### `assets/js/event-register.js` (`templates/event-edition.php`)

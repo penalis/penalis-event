@@ -13,6 +13,7 @@ This document describes the trust boundaries, cryptographic invariants, concurre
 | `/event/check-in/` | `edit_others_posts` (guests redirected to login, non-staff get HTTP `403`) | `Penalis_Event_Frontend::resolve_route()` |
 | `POST /penalis-event/v1/register` | Public + honeypot + per-IP rate limit | `Penalis_Event_Rest_Api::handle_register()` |
 | `POST /penalis-event/v1/checkin` | `edit_others_posts` + `X-WP-Nonce` + per-IP rate limit | `Penalis_Event_Rest_Api::can_checkin()` |
+| `POST /penalis-event/v1/checkin/manual` | Same staff permissions, REST nonce, and rate-limit bucket as QR check-in | `Penalis_Event_Rest_Api::can_checkin()` |
 | `Penalis Event` admin screens (Segmen, Fragmen, Peserta, CSV) | `edit_others_posts` + WordPress nonces on every `admin_post_` handler | `Penalis_Event_Admin` |
 | `Penalis Event → Pengaturan` | `manage_options` (Administrators only) + nonces | `Penalis_Event_Admin::render_settings_page()`, `handle_save_settings()`, `handle_reset_security_settings()` |
 
@@ -46,7 +47,7 @@ This document describes the trust boundaries, cryptographic invariants, concurre
 5. Inserts the registration row, increments `registration_count = registration_count + 1` on the edition row, and commits (`COMMIT`). On any validation failure or database error, executes `ROLLBACK`.
 6. Because stored `status` stays `open` (never overwritten to `full`), cancelling a registration (`cancel_registration()`) atomically decrements `registration_count` and automatically reopens the seat if the registration deadline has not passed.
 
-### Atomic Single Check-In (`checkin_by_token`)
+### Atomic Check-In by QR or Ticket Code
 
 Prevents double check-ins when two staff scanners scan the same QR code simultaneously by executing a single conditional update:
 
@@ -60,7 +61,7 @@ WHERE ticket_token_hash = %s
   AND checked_in_at IS NULL
 ```
 
-Only the caller whose `UPDATE` affects `1` row receives `status = 'checked_in'`; any concurrent caller sees `0` affected rows and reads the committed `already_checked_in` state.
+Manual lookup uses the unique `ticket_code` and only reads the registration. It returns a confirmation nonce tied to the selected ticket code and staff session for eligible registrations. Confirmation uses the same conditional update with `ticket_code` in place of `ticket_token_hash`. Only the caller whose `UPDATE` affects `1` row receives `code: 'checked_in'`; concurrent check-ins return `already_checked_in` after reading the committed state.
 
 ---
 

@@ -32,8 +32,9 @@ get_header();
 		<?php else : ?>
 			<?php
 			$checkin_payload = array(
-				'endpoint' => rest_url( Penalis_Event_Rest_Api::NAMESPACE . '/checkin' ),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
+				'endpoint'       => rest_url( Penalis_Event_Rest_Api::NAMESPACE . '/checkin' ),
+				'manualEndpoint' => rest_url( Penalis_Event_Rest_Api::NAMESPACE . '/checkin/manual' ),
+				'nonce'          => wp_create_nonce( 'wp_rest' ),
 			);
 			?>
 			<header class="pe-home-header pe-checkin-header">
@@ -45,7 +46,7 @@ get_header();
 							<span>Panitia &middot; <?php echo esc_html( $user->display_name ); ?></span>
 						</span>
 					</div>
-					<p class="pe-hero__subtitle">Arahkan kamera ke QR Code tiket peserta untuk mencatat kehadiran secara otomatis.</p>
+					<p class="pe-hero__subtitle">Arahkan kamera ke QR Code tiket untuk mencatat kehadiran secara otomatis.</p>
 				</div>
 
 				<div class="pe-checkin-header__actions">
@@ -86,22 +87,26 @@ get_header();
 
 				<aside class="pe-checkin-aside">
 					<section class="pe-card pe-manual-card" aria-labelledby="pe-manual-heading">
-						<h2 id="pe-manual-heading" class="pe-manual-card__title">Input Manual (Cadangan)</h2>
-						<p class="pe-muted pe-manual-card__lead">Tempel tautan tiket atau token QR jika kamera tidak dapat memindai. Jika peserta lupa membawa tiket, gunakan tombol <strong>Check-in</strong> di daftar peserta WP Admin.</p>
-						<form id="pe-manual-checkin-form" class="pe-manual-form">
-							<label for="pe-manual-token" class="pe-sr-only">Token atau URL tiket</label>
-							<input id="pe-manual-token" name="token" type="text" required placeholder="https://penalis.com/event/t/... atau token tiket">
-							<button type="submit" class="pe-btn pe-btn--senator" id="pe-manual-submit-btn">Check-in</button>
+						<h2 id="pe-manual-heading" class="pe-manual-card__title">Input Manual</h2>
+						<p class="pe-muted pe-manual-card__lead">Masukkan ID Tiket jika QR Code gagal dipindai. Jika ID tidak terbaca atau tiket tidak ditemukan, cari peserta di WP Admin.</p>
+						<form id="pe-manual-checkin-form" class="pe-manual-form" method="post">
+							<label for="pe-manual-ticket-code" class="pe-sr-only">ID Tiket</label>
+							<input id="pe-manual-ticket-code" name="ticket_code" type="text" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ID Tiket">
+							<button type="submit" class="pe-btn pe-btn--senator" id="pe-manual-submit-btn" disabled>Cari Tiket</button>
 						</form>
+						<div id="pe-manual-result" class="pe-checkin-result" role="status" tabindex="-1" hidden></div>
+						<div id="pe-manual-actions" class="pe-manual-actions" hidden>
+							<button type="button" class="pe-btn pe-btn--senator pe-btn--full" id="pe-manual-confirm-btn">Konfirmasi Check-in</button>
+						</div>
 					</section>
 
 					<section class="pe-card pe-history-card" aria-labelledby="pe-history-heading">
 						<div class="pe-history-card__header">
-							<h2 id="pe-history-heading" class="pe-manual-card__title">Riwayat Scan Sesi Ini</h2>
-							<span class="pe-badge pe-badge--neutral" id="pe-history-count">0 scan</span>
+							<h2 id="pe-history-heading" class="pe-manual-card__title">Riwayat Check-in Sesi Ini</h2>
+							<span class="pe-badge pe-badge--neutral" id="pe-history-count">0 percobaan</span>
 						</div>
 						<ul id="pe-history-list" class="pe-history-list">
-							<li class="pe-history-empty">Belum ada tiket yang dipindai pada sesi ini.</li>
+							<li class="pe-history-empty">Belum ada percobaan check-in pada sesi ini.</li>
 						</ul>
 					</section>
 				</aside>

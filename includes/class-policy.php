@@ -488,6 +488,21 @@ final class Penalis_Event_Policy {
 	}
 
 	/**
+	 * Normalize a manually entered ticket code, preserving its full sequence.
+	 *
+	 * @param mixed $input Scanner input.
+	 * @return string Normalized code, or an empty string if invalid.
+	 */
+	public static function normalize_ticket_code( $input ) {
+		if ( ! is_string( $input ) ) {
+			return '';
+		}
+
+		$code = strtoupper( str_replace( array( '‐', '‑', '–', '—', '−' ), '-', trim( $input ) ) );
+		return strlen( $code ) <= 40 && 1 === preg_match( '/\A[A-Z0-9]{2,6}-[A-Z0-9]+-[0-9]{4,}\z/', $code ) ? $code : '';
+	}
+
+	/**
 	 * Sanitize a relative path (`/kebijakan-privasi/`) or `http(s)` URL.
 	 *
 	 * Rejects unsafe schemes (`javascript:`, `data:`, protocol-relative `//`).

@@ -720,7 +720,6 @@ final class Penalis_Event_Repository {
 	 * @return array<string,mixed>
 	 */
 	public static function checkin_by_token( $raw_input, $staff_id ) {
-		global $wpdb;
 		$token = Penalis_Event_Policy::extract_token_from_input( $raw_input );
 		if ( '' === $token ) {
 			return array(
@@ -730,27 +729,47 @@ final class Penalis_Event_Repository {
 			);
 		}
 
-		$hash     = Penalis_Event_Policy::hash_ticket_token( $token );
+		return self::process_checkin( Penalis_Event_Policy::hash_ticket_token( $token ), $staff_id, false, true );
+	}
+
+	/**
+	 * Look up or check in a participant by normalized ticket code.
+	 *
+	 * @param string $ticket_code Normalized ticket code.
+	 * @param int    $staff_id    Authenticated staff WP user ID.
+	 * @param bool   $confirm     Whether to record check-in.
+	 * @return array<string,mixed>
+	 */
+	public static function checkin_by_ticket_code( $ticket_code, $staff_id, $confirm ) {
+		return self::process_checkin( $ticket_code, $staff_id, true, $confirm );
+	}
+
+	private static function process_checkin( $identifier, $staff_id, $by_code, $confirm ) {
+		global $wpdb;
+		$column   = $by_code ? 'ticket_code' : 'ticket_token_hash';
 		$regs     = Penalis_Event_Schema::registrations_table();
 		$editions = Penalis_Event_Schema::editions_table();
 		$series   = Penalis_Event_Schema::series_table();
-		$now      = gmdate( 'Y-m-d H:i:s' );
+		$affected = 0;
 
-		// Single atomic conditional UPDATE prevents double check-in under simultaneous scans.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$affected = $wpdb->query(
-			$wpdb->prepare(
-				"UPDATE {$regs}
-				SET status = %s, checked_in_at = %s, checked_in_by = %d, updated_at = %s
-				WHERE ticket_token_hash = %s AND status = %s AND checked_in_at IS NULL",
-				Penalis_Event_Policy::REG_CHECKED_IN,
-				$now,
-				(int) $staff_id,
-				$now,
-				$hash,
-				Penalis_Event_Policy::REG_CONFIRMED
-			)
-		);
+		if ( $confirm ) {
+			$now = gmdate( 'Y-m-d H:i:s' );
+			// A scan and a manual confirmation can race on the same registration.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$affected = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$regs}
+					SET status = %s, checked_in_at = %s, checked_in_by = %d, updated_at = %s
+					WHERE {$column} = %s AND status = %s AND checked_in_at IS NULL",
+					Penalis_Event_Policy::REG_CHECKED_IN,
+					$now,
+					(int) $staff_id,
+					$now,
+					$identifier,
+					Penalis_Event_Policy::REG_CONFIRMED
+				)
+			);
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$row = $wpdb->get_row(
@@ -760,9 +779,9 @@ final class Penalis_Event_Repository {
 				FROM {$regs} r
 				INNER JOIN {$editions} e ON e.id = r.edition_id
 				INNER JOIN {$series} s ON s.id = e.series_id
-				WHERE r.ticket_token_hash = %s
+				WHERE r.{$column} = %s
 				LIMIT 1",
-				$hash
+				$identifier
 			),
 			ARRAY_A
 		);
@@ -777,12 +796,14 @@ final class Penalis_Event_Repository {
 
 		$participant = array(
 			'name'               => (string) $row['name'],
-			'instagram'          => (string) $row['instagram'],
 			'attendanceCategory' => (string) $row['attendance_category'],
 			'ticketCode'         => (string) $row['ticket_code'],
 			'eventTitle'         => (string) $row['series_name'] . ' — ' . (string) $row['edition_name'],
 			'checkedInAt'        => (string) ( $row['checked_in_at'] ?? '' ),
 		);
+		if ( ! $by_code ) {
+			$participant['instagram'] = (string) $row['instagram'];
+		}
 
 		if ( 1 === (int) $affected ) {
 			return array(
@@ -797,7 +818,7 @@ final class Penalis_Event_Repository {
 			return array(
 				'ok'          => false,
 				'code'        => 'already_checked_in',
-				'message'     => 'Tiket ini sudah pernah di-check-in sebelumnya.',
+				'message'     => 'Tiket ini sudah pernah check-in sebelumnya.',
 				'participant' => $participant,
 			);
 		}
@@ -807,6 +828,15 @@ final class Penalis_Event_Repository {
 				'ok'          => false,
 				'code'        => 'cancelled',
 				'message'     => 'Registrasi tiket ini telah dibatalkan.',
+				'participant' => $participant,
+			);
+		}
+
+		if ( ! $confirm && Penalis_Event_Policy::REG_CONFIRMED === (string) $row['status'] ) {
+			return array(
+				'ok'          => true,
+				'code'        => 'ready',
+				'message'     => 'Tiket valid. Cocokkan nama peserta dan Fragmen.',
 				'participant' => $participant,
 			);
 		}
@@ -846,7 +876,7 @@ final class Penalis_Event_Repository {
 		);
 
 		if ( 1 !== (int) $affected ) {
-			return new WP_Error( 'cannot_checkin', 'Peserta tidak dapat di-check-in (mungkin sudah hadir atau dibatalkan).' );
+			return new WP_Error( 'cannot_checkin', 'Peserta tidak dapat check-in (mungkin sudah hadir atau dibatalkan).' );
 		}
 
 		return true;

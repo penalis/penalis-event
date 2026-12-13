@@ -2566,6 +2566,12 @@
 	color: var(--penalis-danger);
 }
 
+.penalis-event-root .pe-checkin-result--info {
+	background: var(--penalis-info-soft);
+	border-color: var(--penalis-info-border);
+	color: var(--penalis-info);
+}
+
 .penalis-event-root .pe-checkin-result__title {
 	font-size: 1.02rem;
 	font-weight: 700;
@@ -2576,6 +2582,7 @@
 	margin: 0.35rem 0 0;
 	font-size: 0.9rem;
 	color: var(--penalis-text);
+	overflow-wrap: anywhere;
 }
 
 .penalis-event-root h2.pe-manual-card__title {
@@ -2600,6 +2607,10 @@
 
 .penalis-event-root .pe-manual-form input {
 	flex: 1 1 210px;
+}
+
+.penalis-event-root .pe-manual-actions {
+	margin-top: 0.75rem;
 }
 
 .penalis-event-root .pe-history-card__header {
