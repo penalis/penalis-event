@@ -41,7 +41,6 @@ get_header();
 			$is_scheduled  = Penalis_Event_Policy::STATUS_SCHEDULED === $status;
 			$is_deadline   = Penalis_Event_Policy::STATUS_CLOSED === $status && Penalis_Event_Policy::is_closed_by_deadline( $edition );
 			$open_at_wib   = Penalis_Event_Policy::format_wib_datetime( $edition['registration_open_at'] ?? null );
-			$close_at_wib  = Penalis_Event_Policy::format_wib_datetime( $edition['registration_close_at'] ?? null );
 			$date_label    = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
 			$time_label    = Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) );
 			$venue         = trim( (string) ( $edition['venue'] ?? '' ) );
@@ -156,8 +155,38 @@ get_header();
 					<?php require PENALIS_EVENT_DIR . 'templates/partials/support-section.php'; ?>
 				</div>
 
-				<aside class="pe-edition-aside">
-					<section id="pendaftaran" class="pe-card pe-register-card" tabindex="-1" aria-labelledby="pe-register-heading">
+				<aside id="pendaftaran" class="pe-edition-aside" tabindex="-1" aria-labelledby="pe-register-heading">
+					<?php if ( $is_open || $is_full ) : ?>
+						<?php
+						$occupied_label = sprintf( $is_open ? '%1$d dari %2$d terisi' : '%1$d dari %2$d slot terisi', $registered, $capacity );
+						$deadline_local = $is_open ? Penalis_Event_Policy::utc_to_wib_input( $edition['registration_close_at'] ?? null ) : '';
+						?>
+						<div class="pe-card pe-registration-quota">
+							<div class="pe-capacity__row">
+								<?php if ( $is_open ) : ?>
+									<strong><?php echo esc_html( sprintf( 'Sisa %d slot', $available ) ); ?></strong>
+									<span><?php echo esc_html( $occupied_label ); ?></span>
+								<?php else : ?>
+									<strong><?php echo esc_html( $occupied_label ); ?></strong>
+								<?php endif; ?>
+							</div>
+							<div class="pe-progress" role="progressbar" aria-label="Kuota peserta" aria-valuetext="<?php echo esc_attr( $occupied_label ); ?>" aria-valuenow="<?php echo esc_attr( (string) $pct ); ?>" aria-valuemin="0" aria-valuemax="100">
+								<div class="pe-progress__bar" style="width: <?php echo esc_attr( (string) $pct ); ?>%;"></div>
+							</div>
+							<?php if ( '' !== $deadline_local ) : ?>
+								<?php list( $deadline_date, $deadline_time ) = explode( 'T', $deadline_local, 2 ); ?>
+								<p class="pe-registration-quota__deadline">
+									Batas pendaftaran
+									<time datetime="<?php echo esc_attr( $deadline_local . '+07:00' ); ?>">
+										<?php echo esc_html( Penalis_Event_Policy::format_short_indonesian_date( $deadline_date ) ); ?>
+										<span class="pe-registration-quota__deadline-clock">&middot; <?php echo esc_html( $deadline_time ); ?> WIB</span>
+									</time>
+								</p>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
+
+					<section class="pe-card pe-register-card">
 						<div class="pe-register-card__head">
 							<h2 id="pe-register-heading" class="pe-register-card__title">
 								<?php echo $is_finished ? 'Acara Selesai' : 'Registrasi Acara'; ?>
@@ -166,28 +195,6 @@ get_header();
 								<?php echo esc_html( $status_label ); ?>
 							</span>
 						</div>
-
-						<?php if ( $is_open || $is_full ) : ?>
-							<div class="pe-register-card__capacity">
-								<div class="pe-capacity__row">
-									<span>Kuota Peserta</span>
-									<strong>
-										<?php echo esc_html( $registered . ' / ' . $capacity ); ?>
-										<?php if ( $is_open ) : ?>
-											<span class="pe-capacity__left">(sisa <?php echo esc_html( (string) $available ); ?> slot)</span>
-										<?php endif; ?>
-									</strong>
-								</div>
-								<div class="pe-progress" role="progressbar" aria-valuenow="<?php echo esc_attr( (string) $pct ); ?>" aria-valuemin="0" aria-valuemax="100">
-									<div class="pe-progress__bar" style="width: <?php echo esc_attr( (string) $pct ); ?>%;"></div>
-								</div>
-								<?php if ( $is_open && '' !== $close_at_wib ) : ?>
-									<p class="pe-register-card__deadline">
-										Batas pendaftaran hingga <strong><?php echo esc_html( $close_at_wib ); ?></strong>
-									</p>
-								<?php endif; ?>
-							</div>
-						<?php endif; ?>
 
 						<?php if ( $is_open ) : ?>
 							<p class="pe-muted pe-register-card__lead">
@@ -317,6 +324,7 @@ get_header();
 									sprintf( 'Pendaftaran akan dibuka otomatis pada %s. Simpan halaman ini dan kembali saat waktu pendaftaran tiba.', $open_at_wib ),
 								);
 							} elseif ( $is_deadline ) {
+								$close_at_wib = Penalis_Event_Policy::format_wib_datetime( $edition['registration_close_at'] ?? null );
 								$state_copy = array(
 									'Waktu Pendaftaran Berakhir',
 									'' !== $close_at_wib
