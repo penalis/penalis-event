@@ -274,6 +274,10 @@ final class Penalis_Event_Repository {
 		if ( '' === $name || '' === $slug ) {
 			return new WP_Error( 'invalid_edition', 'Nama dan slug Fragmen wajib diisi.' );
 		}
+		$template_error = self::validate_open_invitation( $status, $tpl_id );
+		if ( is_wp_error( $template_error ) ) {
+			return $template_error;
+		}
 
 		if ( '' !== $date && 1 !== preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
 			return new WP_Error( 'invalid_date', 'Format tanggal acara tidak valid.' );
@@ -395,17 +399,48 @@ final class Penalis_Event_Repository {
 			return new WP_Error( 'invalid_status', 'Status event tidak valid.' );
 		}
 
+		$template_id    = (int) $edition['invitation_template_id'];
+		$template_error = self::validate_open_invitation( $status, $template_id );
+		if ( is_wp_error( $template_error ) ) {
+			return $template_error;
+		}
+
+		$where = array( 'id' => (int) $edition_id );
+		if ( Penalis_Event_Policy::STATUS_OPEN === $status ) {
+			// A concurrent edit may have removed or replaced the validated template.
+			$where['invitation_template_id'] = $template_id;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->update(
+		$updated = $wpdb->update(
 			Penalis_Event_Schema::editions_table(),
 			array(
 				'status'     => $status,
 				'updated_at' => gmdate( 'Y-m-d H:i:s' ),
 			),
-			array( 'id' => (int) $edition_id ),
+			$where,
 			array( '%s', '%s' ),
-			array( '%d' )
+			array_fill( 0, count( $where ), '%d' )
 		);
+		if ( false === $updated ) {
+			return new WP_Error( 'db_error', 'Gagal memperbarui status Fragmen.' );
+		}
+		if ( 0 === $updated && Penalis_Event_Policy::STATUS_OPEN === $status ) {
+			$current = self::get_edition( $edition_id );
+			if ( ! $current || $status !== $current['status'] || $template_id !== (int) $current['invitation_template_id'] ) {
+				return new WP_Error( 'edition_changed', 'Fragmen berubah saat status disimpan. Muat ulang halaman dan coba lagi.' );
+			}
+		}
+
+		return true;
+	}
+
+	private static function validate_open_invitation( $status, $template_id ) {
+		if ( Penalis_Event_Policy::STATUS_OPEN === $status && ! (
+			$template_id > 0 && wp_attachment_is_image( $template_id ) && wp_get_attachment_image_url( $template_id, 'full' )
+		) ) {
+			return new WP_Error( 'invitation_template_required', 'Pilih gambar Template Undangan Kustom di Edit Fragmen sebelum membuka pendaftaran.' );
+		}
 
 		return true;
 	}

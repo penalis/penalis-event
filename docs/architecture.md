@@ -99,7 +99,7 @@ Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in 
 | `documentation_url` | `varchar(500) NULL` | IG Story Highlights link (shown when `finished`) |
 | `review_url` | `varchar(500) NULL` | Penalis recap post link (shown when `finished`) |
 | `thumbnail_id` | `bigint unsigned` | Optional fragment thumbnail attachment ID |
-| `invitation_template_id` | `bigint unsigned` | Optional custom Canva Story `9:16` background attachment ID |
+| `invitation_template_id` | `bigint unsigned` | Custom Story `9:16` background attachment ID. Required when saving the manual `open` status. |
 | `invitation_config` | `longtext NULL` | JSON overlay positioning/style config (`x_percent`, `y_percent`, `font_size`, etc.) |
 | `created_at`, `updated_at` | `datetime` | UTC timestamps |
 
@@ -167,8 +167,10 @@ Open Graph metadata (`og:title`, `og:description`, `og:url`, `og:image`, `twitte
 
 - **Downloadable E-Ticket PNG (`src/ticket.ts`):** Pre-measures wrapped participant name and 2×2 metadata lines (`Hadir Sebagai`, compact `Minggu, 27 Des 2026` date, time, venue) before sizing the Canvas 2D height dynamically (`width = 960`, symmetric top/bottom stage padding and consistent bottom card padding). Renders the boarding-pass gradient header, semicircular perforated notches, QR Code, and `ID TIKET` box.
 - **QR-Free Share Cards (`src/share-card.ts`, `src/share-card-modal.ts`):**
+  - **Inline preview:** Active and checked-in tickets show a personalized Story preview beside the e-ticket on desktop and below it on mobile. The preview and **Bagikan Undangan** dialog use the same renderer and default to **Desain Acara**, with **Senja** as fallback. Cancelled tickets omit the invitation.
   - **Built-in Themes:** Story (`9:16`, 1080×1920) and Feed (`1:1`, 1080×1080) across **Kertas**, **Senja**, and **Malam** themes, displaying attendee name, full Indonesian date, time, venue, and `/event/...` URL without exposing the QR code or bearer token.
   - **Custom Canva Story Template (`9:16`):** When configured on an edition in `wp-admin` (with interactive drag-and-drop preview in `assets/js/admin.js`), appears as the **Desain Acara** theme (Story `9:16` only) overlaying the participant's name (and optional Instagram handle) at the configured percentage coordinates.
+  - **Opening registration:** Both the edition form and the quick status action enforce the custom image requirement in the repository. This includes scheduled registration configured with manual `open` status. Other manual statuses can be saved without an image.
 
 ---
 

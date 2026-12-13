@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { mountInvitationShareModal } from './share-card-modal';
-import type { CustomInvitationTemplate } from './share-card';
+import { defaultInvitationTheme, renderInvitationCard, type CustomInvitationTemplate, type InvitationSharePayload } from './share-card';
 
 interface TicketPayload {
   ticketUrl: string;
@@ -450,9 +450,17 @@ async function initTicketPage(): Promise<void> {
     });
   }
 
-  const shareCardBtn = document.getElementById('pe-open-share-card-btn') as HTMLButtonElement | null;
-  mountInvitationShareModal(
-    {
+  if (window.location.hash === '#pendaftaran-berhasil') {
+    const welcome = document.getElementById('pe-ticket-welcome');
+    if (welcome) {
+      welcome.hidden = false;
+    }
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  }
+
+  const shareCardBtn = document.querySelector<HTMLButtonElement>('#pe-open-share-card-btn');
+  if (shareCardBtn) {
+    const invitation: InvitationSharePayload = {
       seriesName: data.seriesName,
       editionName: data.editionName,
       participantName: data.participantName,
@@ -465,9 +473,23 @@ async function initTicketPage(): Promise<void> {
       logoUrl: data.logoUrl,
       iconUrl: data.iconUrl,
       customTemplate: data.customTemplate ?? null,
-    },
-    shareCardBtn,
-  );
+    };
+    mountInvitationShareModal(invitation, shareCardBtn);
+    shareCardBtn.disabled = false;
+
+    const preview = document.getElementById('pe-ticket-invitation-preview');
+    const canvas = document.querySelector<HTMLCanvasElement>('#pe-ticket-invitation-canvas');
+    const error = document.getElementById('pe-ticket-invitation-error');
+    if (preview && canvas && error) {
+      void renderInvitationCard(canvas, invitation, { format: 'story', theme: defaultInvitationTheme(invitation) })
+        .then(() => { canvas.hidden = false; })
+        .catch(() => {
+          preview.hidden = true;
+          error.hidden = false;
+        })
+        .finally(() => { preview.removeAttribute('aria-busy'); });
+    }
+  }
 
   const copyLinkBtn = document.getElementById('pe-copy-ticket-link-btn') as HTMLButtonElement | null;
   if (copyLinkBtn) {

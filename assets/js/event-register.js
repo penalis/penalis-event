@@ -134,7 +134,7 @@
 			})
 			.then(function (res) {
 				if (res.body && res.body.ok && res.body.ticketUrl) {
-					window.location.assign(res.body.ticketUrl);
+					window.location.assign(res.body.ticketUrl + '#pendaftaran-berhasil');
 					return;
 				}
 

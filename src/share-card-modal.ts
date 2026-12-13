@@ -9,6 +9,7 @@
 import {
   buildInvitationFilename,
   canNativeShareFiles,
+  defaultInvitationTheme,
   downloadCardImage,
   exportCardBlob,
   renderInvitationCard,
@@ -68,7 +69,7 @@ export function mountInvitationShareModal(
   const hasCustomTemplate = Boolean(payload.customTemplate && payload.customTemplate.imageUrl);
   const supportsFileShare = canNativeShareFiles();
   let currentFormat: ShareCardFormat = 'story';
-  let currentTheme: ShareCardTheme = hasCustomTemplate ? 'custom' : 'senja';
+  let currentTheme: ShareCardTheme = defaultInvitationTheme(payload);
   let isRendering = false;
   let isBusy = false;
   let renderSeq = 0;

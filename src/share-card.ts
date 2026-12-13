@@ -515,6 +515,10 @@ function drawBackdrop(
   }
 }
 
+export function defaultInvitationTheme(payload: InvitationSharePayload): ShareCardTheme {
+  return payload.customTemplate?.imageUrl ? 'custom' : 'senja';
+}
+
 export async function renderInvitationCard(
   canvas: HTMLCanvasElement,
   payload: InvitationSharePayload,

@@ -27,7 +27,7 @@ This document describes the trust boundaries, cryptographic invariants, concurre
    - `<meta name="robots" content="noindex, nofollow, noarchive">`
    - `DONOTCACHEPAGE`
    - `nocache_headers()` and `Cache-Control: no-store, no-cache, must-revalidate, private`
-5. **QR-Free Social Sharing:** The **Bagikan ke Story** modal generates invitation images **without** the QR code or bearer token URL, so participants can share their attendance publicly on Instagram without leaking their check-in credential.
+5. **QR-Free Social Sharing:** The inline invitation preview and **Bagikan Undangan** dialog use an invitation payload with the public event URL. The QR code and bearer token URL stay in the private ticket UI.
 
 ---
 

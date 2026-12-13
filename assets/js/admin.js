@@ -194,6 +194,8 @@
 	if (tplRoot) {
 		var tplIdInput = document.getElementById('pe-tpl-attachment-id');
 		var tplPickBtn = document.getElementById('pe-pick-tpl-btn');
+		var tplRequiredError = document.getElementById('pe-tpl-required-error');
+		var editionStatus = document.getElementById('pe-ed-status');
 		var tplClearBtn = document.getElementById('pe-clear-tpl-btn');
 		var tplFields = document.getElementById('pe-tpl-fields');
 		var tplEmpty = document.getElementById('pe-tpl-preview-empty');
@@ -372,6 +374,7 @@
 			}
 
 			var active = tplUrl !== '';
+			if (active && tplRequiredError) { tplRequiredError.hidden = true; }
 			if (tplFields) { tplFields.hidden = !active; }
 			if (tplClearBtn) { tplClearBtn.hidden = !active; }
 			if (tplEmpty) { tplEmpty.hidden = active; }
@@ -418,6 +421,19 @@
 		if (tplClearBtn) {
 			tplClearBtn.addEventListener('click', function () {
 				setTemplateImage('', 0);
+			});
+		}
+
+		if (editionStatus && editionStatus.form && tplIdInput && tplPickBtn && tplRequiredError) {
+			editionStatus.addEventListener('change', function () {
+				tplRequiredError.hidden = true;
+			});
+			editionStatus.form.addEventListener('submit', function (event) {
+				if (editionStatus.value === 'open' && (!tplUrl || Number(tplIdInput.value) <= 0)) {
+					event.preventDefault();
+					tplRequiredError.hidden = false;
+					tplPickBtn.focus();
+				}
 			});
 		}
 

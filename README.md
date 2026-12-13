@@ -40,11 +40,11 @@ Vite — with no external SaaS backend and no React runtime overhead.
   192-bit bearer token (persisted only as a 64-char SHA-256 digest) and renders
   a strict no-PII ticket card with compact Indonesian dates (`Minggu, 27 Des
   2026`), QR Code, dynamic-height Canvas 2D PNG download, and copy-link action.
-- **Personal Invitation Share Cards (QR-Free)** — Client-side Canvas 2D PNG
-  generator for Instagram Story (`9:16`) and Feed (`1:1`) invitations in three
-  editorial themes (**Kertas**, **Senja**, **Malam**) plus optional per-fragment
-  custom Canva Story (`9:16`) templates with interactive drag-and-drop overlay
-  placement in `wp-admin`.
+- **Personal Invitation Share Cards (QR-Free)** — A personalized Story preview
+  appears next to the e-ticket on desktop and below it on mobile. Participants
+  can share or download Story (`9:16`) and Feed (`1:1`) PNGs. In `wp-admin`, add
+  a custom Story template before setting a fragment to **Pendaftaran Dibuka**.
+  **Senja** is the preview fallback when the custom image is unavailable.
 - **Community Support ("Dukung Penalis")** — Unified support section pairing
   voluntary QRIS donation cards (independently toggleable on event detail pages
   and E-Tickets, with an accessible `<dialog>` modal) and a global volunteer

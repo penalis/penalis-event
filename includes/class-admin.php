@@ -601,7 +601,8 @@ final class Penalis_Event_Admin {
 					<div class="pe-tpl-section" id="pe-tpl-editor" data-initial-url="<?php echo esc_url( $inv_tpl_url ); ?>">
 						<div class="pe-tpl-section__head">
 							<h2>Template Undangan Kustom (Canva &middot; Story 9:16)</h2>
-							<p class="description">Opsional. Unggah 1 gambar desain polos dari Canva ukuran <strong>1080&times;1920 (Story 9:16)</strong> dengan ruang kosong untuk Nama Peserta. Jika kosong, peserta tetap mendapatkan kartu undangan bawaan Penalis (Kertas, Senja, Malam).</p>
+							<p class="description">Wajib untuk status <strong>Pendaftaran Dibuka</strong>, termasuk jika pendaftaran dijadwalkan. Gunakan desain untuk Fragmen ini berukuran <strong>1080&times;1920 (Story 9:16)</strong> dengan ruang kosong untuk nama peserta.</p>
+							<p id="pe-tpl-required-error" class="notice notice-error inline" role="alert" hidden>Pilih gambar Template Undangan Kustom sebelum membuka pendaftaran.</p>
 						</div>
 
 						<input type="hidden" id="pe-tpl-attachment-id" name="invitation_template_id" value="<?php echo esc_attr( (string) $inv_tpl_id ); ?>">
