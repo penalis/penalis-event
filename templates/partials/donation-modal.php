@@ -21,7 +21,6 @@ $penalis_dialog_lead = (string) ( $penalis_event_settings['donation_dialog_lead'
 ?>
 <section class="pe-card pe-donation-card" aria-labelledby="pe-donation-title">
 	<div class="pe-donation-card__body">
-		<span class="pe-eyebrow">Dukungan Komunitas</span>
 		<h2 id="pe-donation-title" class="pe-donation-card__title"><?php echo esc_html( $penalis_heading ); ?></h2>
 		<?php if ( '' !== $penalis_desc ) : ?>
 			<p class="pe-muted"><?php echo esc_html( $penalis_desc ); ?></p>

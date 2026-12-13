@@ -11,16 +11,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ctx       = Penalis_Event_Frontend::context();
-$not_found = ! empty( $ctx['not_found'] );
-$ticket    = isset( $ctx['ticket'] ) && is_array( $ctx['ticket'] ) ? $ctx['ticket'] : null;
-$is_cancel = $ticket && Penalis_Event_Policy::REG_CANCELLED === $ticket['registration_status'];
+$ctx        = Penalis_Event_Frontend::context();
+$not_found  = ! empty( $ctx['not_found'] );
+$ticket     = isset( $ctx['ticket'] ) && is_array( $ctx['ticket'] ) ? $ctx['ticket'] : null;
+$reg_status = (string) ( $ticket['registration_status'] ?? '' );
+$is_active  = Penalis_Event_Policy::REG_CONFIRMED === $reg_status;
+$is_checked = Penalis_Event_Policy::REG_CHECKED_IN === $reg_status;
+$is_cancel  = Penalis_Event_Policy::REG_CANCELLED === $reg_status;
 
 get_header();
 ?>
 <div class="penalis-event-root">
 	<main id="primary" class="pe-container">
-		<div class="pe-narrow<?php echo $ticket && ! $is_cancel ? ' pe-ticket-page' : ''; ?>">
+		<div class="pe-narrow<?php echo $is_active ? ' pe-ticket-page' : ''; ?>">
 			<?php if ( $not_found || ! $ticket ) : ?>
 				<div class="pe-empty-card">
 					<h1>Tiket Tidak Ditemukan</h1>
@@ -29,8 +32,6 @@ get_header();
 				</div>
 			<?php else : ?>
 				<?php
-				$reg_status  = (string) $ticket['registration_status'];
-				$is_checked  = Penalis_Event_Policy::REG_CHECKED_IN === $reg_status;
 				$date_label        = Penalis_Event_Policy::format_indonesian_date( (string) ( $ticket['event_date'] ?? '' ) );
 				$ticket_date_label = Penalis_Event_Policy::format_short_indonesian_date( (string) ( $ticket['event_date'] ?? '' ) );
 				$time_label        = Penalis_Event_Policy::format_time_range( (string) ( $ticket['start_time'] ?? '' ), (string) ( $ticket['end_time'] ?? '' ) );
@@ -51,7 +52,7 @@ get_header();
 
 				$tpl_id          = (int) ( $ticket['invitation_template_id'] ?? 0 );
 				$custom_template = null;
-				if ( $tpl_id > 0 && wp_attachment_is_image( $tpl_id ) ) {
+				if ( $is_active && $tpl_id > 0 && wp_attachment_is_image( $tpl_id ) ) {
 					$tpl_full = wp_get_attachment_image_url( $tpl_id, 'full' );
 					if ( is_string( $tpl_full ) && '' !== $tpl_full ) {
 						$tpl_thumb       = wp_get_attachment_image_url( $tpl_id, 'thumbnail' );
@@ -97,14 +98,14 @@ get_header();
 						<strong>Sudah check-in</strong>
 						Kehadiran kamu telah tercatat oleh panitia. Selamat menikmati acara!
 					</div>
-				<?php else : ?>
+				<?php elseif ( $is_active ) : ?>
 					<div class="pe-alert pe-alert--info pe-ticket-notice" role="status">
 						<strong id="pe-active-ticket-label" data-registration-success="Pendaftaran berhasil">Tiket aktif</strong>
 						Simpan tautan atau unduh e-ticket untuk ditunjukkan saat check-in. Bagikan undanganmu ke media sosial dan tag <b>@penaliscom</b>
 					</div>
 				<?php endif; ?>
 
-				<div class="pe-ticket-layout<?php echo $is_cancel ? '' : ' pe-ticket-layout--with-invitation'; ?>">
+				<div class="pe-ticket-layout<?php echo $is_active ? ' pe-ticket-layout--with-invitation' : ''; ?>">
 					<div class="pe-ticket-column">
 						<div class="pe-ticket-stage">
 							<article class="pe-ticket-card <?php echo $is_cancel ? 'pe-ticket-card--cancelled' : ''; ?>" aria-label="E-Ticket Penalis">
@@ -203,7 +204,7 @@ get_header();
 						</div>
 					</div>
 
-					<?php if ( ! $is_cancel ) : ?>
+					<?php if ( $is_active ) : ?>
 						<section class="pe-ticket-column" aria-label="Undangan personal">
 							<div class="pe-ticket-invitation">
 								<div class="pe-ticket-invitation__preview" id="pe-ticket-invitation-preview" aria-busy="true">
