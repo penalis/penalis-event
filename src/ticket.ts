@@ -451,9 +451,10 @@ async function initTicketPage(): Promise<void> {
   }
 
   if (window.location.hash === '#pendaftaran-berhasil') {
-    const welcome = document.getElementById('pe-ticket-welcome');
-    if (welcome) {
-      welcome.hidden = false;
+    const label = document.getElementById('pe-active-ticket-label');
+    if (label?.dataset.registrationSuccess) {
+      label.textContent = label.dataset.registrationSuccess;
+      label.parentElement?.classList.replace('pe-alert--info', 'pe-alert--success');
     }
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }

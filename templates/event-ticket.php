@@ -87,13 +87,20 @@ get_header();
 				?>
 
 				<?php if ( $is_cancel ) : ?>
-					<div class="pe-alert pe-alert--danger pe-ticket-notice pe-ticket-notice--top" role="status">
-						<strong>Tiket Dibatalkan:</strong> Registrasi ini telah dibatalkan oleh panitia dan tidak lagi berlaku untuk check-in.
+					<div class="pe-alert pe-alert--danger pe-ticket-notice" role="status">
+						<strong>Tiket dibatalkan</strong>
+						Registrasi ini telah dibatalkan oleh panitia dan tidak lagi berlaku untuk check-in.
 					</div>
-				<?php elseif ( ! $is_checked ) : ?>
-					<p class="pe-ticket-welcome" id="pe-ticket-welcome" hidden>
-						<?php echo esc_html( sprintf( 'Sampai jumpa di %1$s, %2$s!', $ticket['series_name'], $ticket['name'] ) ); ?>
-					</p>
+				<?php elseif ( $is_checked ) : ?>
+					<div class="pe-alert pe-alert--success pe-ticket-notice" role="status">
+						<strong>Sudah check-in</strong>
+						Kehadiran kamu telah tercatat oleh panitia. Selamat menikmati acara!
+					</div>
+				<?php else : ?>
+					<div class="pe-alert pe-alert--info pe-ticket-notice" role="status">
+						<strong id="pe-active-ticket-label" data-registration-success="Pendaftaran berhasil">Tiket aktif</strong>
+						Simpan tautan atau unduh e-ticket untuk ditunjukkan saat check-in. Bagikan undanganmu ke media sosial untuk mengajak teman ikut hadir.
+					</div>
 				<?php endif; ?>
 
 				<div class="pe-ticket-layout<?php echo $is_cancel ? '' : ' pe-ticket-layout--with-invitation'; ?>">
@@ -170,50 +177,36 @@ get_header();
 						</div>
 
 						<div class="pe-ticket-actions-wrap">
-							<button type="button" class="pe-btn pe-btn--primary" id="pe-download-ticket-btn" <?php disabled( $is_cancel ); ?>>
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-									<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-									<polyline points="7 10 12 15 17 10" />
-									<line x1="12" y1="15" x2="12" y2="3" />
-								</svg>
-								<span>Unduh E-Ticket (PNG)</span>
-							</button>
-							<div class="pe-ticket-subactions">
-								<button type="button" class="pe-btn pe-btn--ghost pe-btn--sm" id="pe-copy-ticket-link-btn">
+							<div class="pe-ticket-actions">
+								<button type="button" class="pe-btn pe-btn--primary" id="pe-download-ticket-btn" <?php disabled( $is_cancel ); ?>>
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+										<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+										<polyline points="7 10 12 15 17 10" />
+										<line x1="12" y1="15" x2="12" y2="3" />
+									</svg>
+									<span>Unduh E-Ticket</span>
+								</button>
+								<button type="button" class="pe-btn pe-btn--secondary" id="pe-copy-ticket-link-btn">
 									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 										<rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
 										<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
 									</svg>
 									<span>Salin Tautan Tiket</span>
 								</button>
-								<span class="pe-ticket-subactions__dot" aria-hidden="true">&middot;</span>
-								<a class="pe-btn pe-btn--ghost pe-btn--sm" href="<?php echo esc_url( $edition_url ); ?>">
-									<span>Detail Acara</span>
-								</a>
 							</div>
 							<p class="pe-ticket-feedback" id="pe-ticket-feedback" aria-live="polite"></p>
 						</div>
-
-						<?php if ( $is_checked ) : ?>
-							<div class="pe-alert pe-alert--success pe-ticket-notice" role="status">
-								<strong>Sudah Check-in:</strong> Kehadiran kamu telah tercatat oleh panitia. Selamat menikmati acara!
-							</div>
-						<?php elseif ( ! $is_cancel ) : ?>
-							<div class="pe-alert pe-alert--info pe-ticket-notice" role="status">
-								<strong>Tiket Aktif:</strong> Simpan tautan halaman ini atau unduh gambar tiket (PNG) untuk ditunjukkan ke panitia saat registrasi ulang di lokasi.
-							</div>
-						<?php endif; ?>
 					</div>
 
 					<?php if ( ! $is_cancel ) : ?>
-						<section class="pe-card pe-ticket-invitation" aria-labelledby="pe-ticket-invitation-title">
-							<h2 id="pe-ticket-invitation-title">Undangan Personal</h2>
-							<p class="pe-muted">Bagikan undangan ini. Simpan QR e-ticket untuk check-in.</p>
-							<div class="pe-ticket-invitation__preview" id="pe-ticket-invitation-preview" aria-busy="true">
-								<canvas id="pe-ticket-invitation-canvas" width="1080" height="1920" role="img" aria-label="<?php echo esc_attr( sprintf( 'Undangan %1$s untuk %2$s', $ticket['series_name'], $ticket['name'] ) ); ?>" hidden></canvas>
+						<section class="pe-ticket-column" aria-label="Undangan personal">
+							<div class="pe-ticket-invitation">
+								<div class="pe-ticket-invitation__preview" id="pe-ticket-invitation-preview" aria-busy="true">
+									<canvas id="pe-ticket-invitation-canvas" width="1080" height="1920" role="img" aria-label="<?php echo esc_attr( sprintf( 'Undangan %1$s untuk %2$s', $ticket['series_name'], $ticket['name'] ) ); ?>" hidden></canvas>
+								</div>
+								<p class="pe-muted" id="pe-ticket-invitation-error" role="status" hidden>Pratinjau undangan gagal dimuat. Coba buka Bagikan Undangan.</p>
 							</div>
-							<p class="pe-muted" id="pe-ticket-invitation-error" role="status" hidden>Pratinjau undangan gagal dimuat. Coba buka Bagikan Undangan.</p>
-							<button type="button" class="pe-btn pe-btn--accent-soft" id="pe-open-share-card-btn" disabled>
+							<button type="button" class="pe-btn pe-btn--accent-soft pe-btn--full pe-ticket-share-action" id="pe-open-share-card-btn" disabled>
 								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 									<circle cx="18" cy="5" r="3" />
 									<circle cx="6" cy="12" r="3" />

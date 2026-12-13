@@ -1536,53 +1536,33 @@
 
 /* Digital Ticket */
 .penalis-event-root .pe-ticket-page {
-	max-width: 840px;
+	max-width: 876px;
 }
 
-.penalis-event-root .pe-ticket-welcome {
-	margin: 0 0 1.35rem;
-	font-size: clamp(1.125rem, 2vw, 1.5rem);
-	font-weight: 700;
-	text-align: center;
-	overflow-wrap: anywhere;
+.penalis-event-root .pe-ticket-column {
+	display: grid;
+	grid-template-rows: 1fr auto;
+	min-width: 0;
+	row-gap: 1rem;
 }
 
 .penalis-event-root .pe-ticket-layout--with-invitation {
 	display: grid;
 	justify-content: center;
-	align-items: start;
 	grid-template-columns: minmax(0, 420px);
 	gap: 1.75rem;
 }
 
-@media (min-width: 820px) {
-	.penalis-event-root .pe-ticket-layout--with-invitation {
-		grid-template-columns: minmax(0, 420px) minmax(0, 360px);
-		gap: clamp(1.25rem, 3vw, 2.25rem);
-	}
-}
-
 .penalis-event-root .pe-ticket-invitation {
-	margin-top: 0.25rem;
 	text-align: center;
-}
-
-.penalis-event-root .pe-ticket-invitation h2 {
-	margin: 0 0 0.4rem;
-	font-size: 1.25rem;
-}
-
-.penalis-event-root .pe-ticket-invitation > p {
-	margin: 0 0 1rem;
 }
 
 .penalis-event-root .pe-ticket-invitation__preview {
 	width: 100%;
-	max-width: 300px;
 	aspect-ratio: 9 / 16;
-	margin: 0 auto 1rem;
-	border-radius: var(--penalis-radius-control);
+	border-radius: 20px;
 	background: var(--penalis-bg);
+	box-shadow: var(--penalis-shadow);
 	overflow: hidden;
 }
 
@@ -1592,13 +1572,12 @@
 	height: auto;
 }
 
-.penalis-event-root .pe-ticket-invitation .pe-btn,
-.penalis-event-root .pe-ticket-actions-wrap > .pe-btn {
-	width: 100%;
+.penalis-event-root .pe-ticket-share-action {
+	align-self: start;
 }
 
 .penalis-event-root .pe-ticket-stage {
-	padding: 0.25rem 0 0;
+	display: grid;
 }
 
 .penalis-event-root .pe-ticket-card {
@@ -1608,6 +1587,7 @@
 	background: var(--penalis-surface);
 	border-radius: 20px;
 	box-shadow: 0 12px 34px rgba(17, 24, 39, 0.09), 0 2px 8px rgba(17, 24, 39, 0.05);
+	overflow-wrap: anywhere;
 	overflow: hidden;
 }
 
@@ -1878,24 +1858,22 @@
 
 /* External action bar & notice (outside the ticket silhouette) */
 .penalis-event-root .pe-ticket-actions-wrap {
-	width: 100%;
 	max-width: 420px;
-	margin: 1.45rem auto 0;
+	width: 100%;
+	margin: 0 auto;
 	text-align: center;
 }
 
-.penalis-event-root .pe-ticket-subactions {
+.penalis-event-root .pe-ticket-actions {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	justify-content: center;
-	gap: 0.35rem;
-	margin-top: 0.65rem;
+	gap: 0.65rem;
 }
 
-.penalis-event-root .pe-ticket-subactions__dot {
-	color: var(--penalis-border-hover);
-	user-select: none;
+.penalis-event-root .pe-ticket-actions .pe-btn {
+	flex: 1 1 9rem;
+	min-width: 0;
+	white-space: normal;
 }
 
 .penalis-event-root .pe-ticket-feedback {
@@ -1913,12 +1891,70 @@
 .penalis-event-root .pe-ticket-notice {
 	width: 100%;
 	max-width: 420px;
-	margin: 1.15rem auto 0;
+	margin: 0 auto 1.25rem;
 	font-size: 0.875rem;
 }
 
-.penalis-event-root .pe-ticket-notice--top {
-	margin: 0 auto 1.25rem;
+.penalis-event-root .pe-ticket-notice > strong {
+	display: block;
+	margin-bottom: 0.2rem;
+}
+
+@media (min-width: 980px) {
+	.penalis-event-root .pe-ticket-layout--with-invitation {
+		grid-template-columns: repeat(2, minmax(0, 420px));
+		gap: 1rem clamp(1.25rem, 3vw, 2.25rem);
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation > .pe-ticket-column {
+		grid-row: span 2;
+		grid-template-rows: subgrid;
+	}
+
+	.penalis-event-root .pe-ticket-page .pe-ticket-notice {
+		max-width: none;
+	}
+
+	/* The Story preview sizes the shared row, and longer tickets can grow it. */
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-card {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-card__header {
+		padding-block: 1rem 0.75rem;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-card__brand,
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-attendee {
+		margin-bottom: 0.75rem;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-card__info {
+		padding-block: 0.65rem 0.75rem;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-meta-grid {
+		row-gap: 0.65rem;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-tear {
+		flex: 0 0 22px;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-card__stub {
+		margin-top: auto;
+		padding-block: 0.65rem 0.75rem;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-scan-hint {
+		margin-top: 0.5rem;
+	}
+
+	.penalis-event-root .pe-ticket-layout--with-invitation .pe-ticket-id-box {
+		margin-top: 0.6rem;
+		padding-block: 0.5rem;
+	}
 }
 
 .penalis-event-root .pe-narrow .pe-donation-card {
@@ -2606,10 +2642,6 @@
 }
 
 @media (max-width: 640px) {
-	.penalis-event-root .pe-ticket-stage {
-		padding: 0;
-	}
-
 	.penalis-event-root .pe-ticket-card__header {
 		padding: 1.3rem 1.25rem 1.2rem;
 	}
