@@ -1,7 +1,7 @@
 /**
  * Penalis Event WP Admin helpers:
  * - Auto-slug generation on new Series / Edition forms
- * - Confirmation prompts on destructive actions
+ * - Confirmation prompts for administrative actions
  * - WordPress Media Library picker for QRIS image in Settings
  */
 (function () {
@@ -36,7 +36,7 @@
 		});
 	});
 
-	// Confirmation prompts for cancellation forms
+	// Confirmation prompts for forms that request them.
 	document.querySelectorAll('form[data-pe-confirm]').forEach(function (form) {
 		form.addEventListener('submit', function (event) {
 			var msg = form.getAttribute('data-pe-confirm') || 'Lanjutkan tindakan ini?';

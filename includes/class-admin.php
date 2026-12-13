@@ -917,7 +917,12 @@ final class Penalis_Event_Admin {
 									<td>
 										<div class="pe-row-actions">
 											<?php if ( Penalis_Event_Policy::REG_CONFIRMED === $p_status ) : ?>
-												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline;">
+												<form
+													method="post"
+													action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+													style="display:inline;"
+													data-pe-confirm="<?php echo esc_attr( sprintf( 'Catat kehadiran %1$s dengan ID Tiket %2$s?', $p['name'], $p['ticket_code'] ) ); ?>"
+												>
 													<input type="hidden" name="action" value="penalis_event_manual_checkin">
 													<input type="hidden" name="edition_id" value="<?php echo esc_attr( (string) $edition['id'] ); ?>">
 													<input type="hidden" name="registration_id" value="<?php echo esc_attr( (string) $reg_id ); ?>">
