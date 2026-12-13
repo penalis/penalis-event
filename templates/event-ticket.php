@@ -38,6 +38,7 @@ get_header();
 				$edition_url = Penalis_Event_Frontend::edition_url( (string) $ticket['series_slug'], (string) $ticket['edition_slug'] );
 				$ig_raw      = ltrim( trim( (string) ( $ticket['instagram'] ?? '' ) ), '@' );
 				$ig_display  = '' !== $ig_raw ? '@' . $ig_raw : '';
+				$category    = (string) $ticket['attendance_category'];
 
 				$status_badge_map = array(
 					Penalis_Event_Policy::REG_CONFIRMED  => 'Tiket Valid',
@@ -73,7 +74,7 @@ get_header();
 					'editionName'        => (string) $ticket['edition_name'],
 					'participantName'    => (string) $ticket['name'],
 					'instagram'          => $ig_display,
-					'attendanceCategory' => (string) $ticket['attendance_category'],
+					'attendanceCategory' => $category,
 					'dateLabel'          => $ticket_date_label,
 					'shareDateLabel'     => $date_label,
 					'timeLabel'          => $time_label,
@@ -99,7 +100,7 @@ get_header();
 				<?php else : ?>
 					<div class="pe-alert pe-alert--info pe-ticket-notice" role="status">
 						<strong id="pe-active-ticket-label" data-registration-success="Pendaftaran berhasil">Tiket aktif</strong>
-						Simpan tautan atau unduh e-ticket untuk ditunjukkan saat check-in. Bagikan undanganmu ke media sosial untuk mengajak teman ikut hadir.
+						Simpan tautan atau unduh e-ticket untuk ditunjukkan saat check-in. Bagikan undanganmu ke media sosial dan tag <b>@penaliscom</b>
 					</div>
 				<?php endif; ?>
 
@@ -130,16 +131,20 @@ get_header();
 									<div class="pe-ticket-attendee">
 										<span class="pe-ticket-label">Nama</span>
 										<p class="pe-ticket-attendee__name"><?php echo esc_html( (string) $ticket['name'] ); ?></p>
-										<?php if ( '' !== $ig_display ) : ?>
-											<p class="pe-ticket-attendee__handle"><?php echo esc_html( $ig_display ); ?></p>
+										<?php if ( '' !== $ig_display || '' !== $category ) : ?>
+											<p class="pe-ticket-attendee__detail">
+												<?php echo esc_html( $ig_display ); ?>
+												<?php if ( '' !== $category ) : ?>
+													<?php if ( '' !== $ig_display ) : ?>
+														<span aria-hidden="true">&middot;</span>
+													<?php endif; ?>
+													<span class="pe-sr-only">Hadir sebagai </span><?php echo esc_html( $category ); ?>
+												<?php endif; ?>
+											</p>
 										<?php endif; ?>
 									</div>
 
 									<dl class="pe-ticket-meta-grid">
-										<div class="pe-ticket-meta-item">
-											<dt class="pe-ticket-label">Hadir Sebagai</dt>
-											<dd class="pe-ticket-meta-value"><?php echo esc_html( (string) $ticket['attendance_category'] ); ?></dd>
-										</div>
 										<div class="pe-ticket-meta-item">
 											<dt class="pe-ticket-label">Tanggal</dt>
 											<dd class="pe-ticket-meta-value"><?php echo esc_html( '' !== $ticket_date_label ? $ticket_date_label : 'Menyusul' ); ?></dd>
@@ -151,7 +156,7 @@ get_header();
 											</div>
 										<?php endif; ?>
 										<?php if ( ! empty( $ticket['venue'] ) ) : ?>
-											<div class="pe-ticket-meta-item">
+											<div class="pe-ticket-meta-item pe-ticket-meta-item--venue">
 												<dt class="pe-ticket-label">Lokasi</dt>
 												<dd class="pe-ticket-meta-value"><?php echo esc_html( (string) $ticket['venue'] ); ?></dd>
 											</div>
@@ -168,10 +173,10 @@ get_header();
 										<canvas id="pe-ticket-qr-canvas" width="212" height="212" aria-label="QR Code Tiket <?php echo esc_attr( (string) $ticket['ticket_code'] ); ?>"></canvas>
 									</div>
 									<p class="pe-ticket-scan-hint">Pindai saat check-in</p>
-									<div class="pe-ticket-id-box">
-										<span class="pe-ticket-id-box__label">ID Tiket</span>
-										<p class="pe-ticket-code"><?php echo esc_html( (string) $ticket['ticket_code'] ); ?></p>
-									</div>
+									<p class="pe-ticket-id">
+										<span class="pe-ticket-label">ID Tiket</span>
+										<span class="pe-ticket-code"><?php echo esc_html( (string) $ticket['ticket_code'] ); ?></span>
+									</p>
 								</div>
 							</article>
 						</div>

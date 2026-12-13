@@ -52,7 +52,6 @@ function wrapTextLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
-  maxLines = 3
 ): string[] {
   const trimmed = text.trim();
   if (!trimmed) {
@@ -63,17 +62,25 @@ function wrapTextLines(
   const lines: string[] = [];
   let line = '';
 
-  for (let i = 0; i < words.length; i += 1) {
-    const testLine = line ? `${line} ${words[i]}` : words[i];
-    if (ctx.measureText(testLine).width > maxWidth && line) {
-      if (lines.length + 1 >= maxLines) {
-        lines.push(`${line}...`);
-        return lines;
-      }
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+    if (line) {
       lines.push(line);
-      line = words[i];
-    } else {
-      line = testLine;
+    }
+    line = word;
+    if (ctx.measureText(word).width > maxWidth) {
+      line = '';
+      for (const character of word) {
+        if (line && ctx.measureText(line + character).width > maxWidth) {
+          lines.push(line);
+          line = '';
+        }
+        line += character;
+      }
     }
   }
 
@@ -90,26 +97,12 @@ function drawLines(
   x: number,
   y: number,
   lineHeight: number
-): number {
+): void {
   let currentY = y;
   for (const line of lines) {
     ctx.fillText(line, x, currentY);
     currentY += lineHeight;
   }
-  return currentY;
-}
-
-function drawWrappedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number,
-  maxLines = 3
-): number {
-  const lines = wrapTextLines(ctx, text, maxWidth, maxLines);
-  return drawLines(ctx, lines, x, y, lineHeight);
 }
 
 function drawTearLine(
@@ -165,45 +158,57 @@ async function renderDownloadableTicket(data: TicketPayload): Promise<string> {
   const radius = 40;
   const padX = 56;
   const notchR = 24;
-  const headerH = 286;
   const colGap = 36;
-  const colW = (cardW - padX * 2 - colGap) / 2;
+  const infoX = cardX + padX;
+  const infoW = cardW - padX * 2;
+  const colW = (infoW - colGap) / 2;
+  const seriesFont = '800 42px system-ui, -apple-system, sans-serif';
+  const secondaryFont = '500 24px system-ui, -apple-system, sans-serif';
+  const nameFont = '700 36px system-ui, -apple-system, sans-serif';
+  const metaFont = '600 24px system-ui, -apple-system, sans-serif';
+  const lineHeight = 32;
 
-  // Pre-measure dynamic text blocks so card & canvas height always fit content cleanly
+  // Measure the text blocks before setting the canvas height.
+  const seriesY = cardY + 184;
+  ctx.font = seriesFont;
+  const seriesLines = wrapTextLines(ctx, data.seriesName || '-', infoW);
+  const editionY = seriesY + (seriesLines.length - 1) * 48 + 44;
+  ctx.font = secondaryFont;
+  const editionLines = wrapTextLines(ctx, data.editionName, infoW);
+  const headerH = editionY + Math.max(1, editionLines.length) * lineHeight + 26 - cardY;
+
   const tear1Y = cardY + headerH + 26;
-  const namaLabelY = tear1Y + 52;
+  const nameLabelY = tear1Y + 52;
+  const nameY = nameLabelY + 42;
+  ctx.font = nameFont;
+  const nameLines = wrapTextLines(ctx, data.participantName || '-', infoW);
+  const attendeeY = nameY + nameLines.length * 42 + 2;
+  ctx.font = secondaryFont;
+  const attendeeText = [data.instagram, data.attendanceCategory].filter(Boolean).join(' · ');
+  const attendeeLines = wrapTextLines(ctx, attendeeText, infoW);
 
-  ctx.font = '700 36px system-ui, -apple-system, sans-serif';
-  const nameLines = wrapTextLines(ctx, data.participantName || '-', cardW - padX * 2, 2);
-  let cursorY = namaLabelY + 42 + Math.max(1, nameLines.length) * 42;
-  const instagramY = cursorY + 2;
-  cursorY += data.instagram ? 40 : 12;
+  const scheduleY = attendeeY + attendeeLines.length * lineHeight + 28;
+  const metaLabelGap = 32;
+  ctx.font = metaFont;
+  const dateLines = wrapTextLines(ctx, data.dateLabel || 'Menyusul', data.timeLabel ? colW : infoW);
+  const timeLines = wrapTextLines(ctx, data.timeLabel, colW);
+  const venueLines = wrapTextLines(ctx, data.venue, infoW);
+  const scheduleEndY = scheduleY + metaLabelGap + Math.max(dateLines.length, timeLines.length) * lineHeight;
+  const venueY = scheduleEndY + 22;
+  const detailsEndY = venueLines.length ? venueY + metaLabelGap + venueLines.length * lineHeight : scheduleEndY;
 
-  const gridStartY = cursorY + 22;
-  ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-  const catLines = wrapTextLines(ctx, data.attendanceCategory || '-', colW, 2);
-  const dateLines = wrapTextLines(ctx, data.dateLabel || 'Menyusul', colW, 2);
-  const row1End = gridStartY + 32 + Math.max(1, catLines.length, dateLines.length) * 32;
-
-  const row2Y = row1End + 22;
-  const timeLines = wrapTextLines(ctx, data.timeLabel || '-', colW, 2);
-  const venueLines = wrapTextLines(ctx, data.venue || '-', colW, 2);
-  const row2End = row2Y + 32 + Math.max(1, timeLines.length, venueLines.length) * 32;
-
-  const tear2Y = row2End + 34;
+  const tear2Y = detailsEndY + 34;
   const qrSize = 316;
   const qrFramePad = 22;
   const qrFrameSize = qrSize + qrFramePad * 2;
   const qrFrameX = cardX + (cardW - qrFrameSize) / 2;
   const qrFrameY = tear2Y + 42;
 
-  const idBoxW = cardW - padX * 2;
-  const idBoxH = 104;
-  const idBoxX = cardX + padX;
-  const idBoxY = qrFrameY + qrFrameSize + 68;
+  const scanHintY = qrFrameY + qrFrameSize + 38;
+  const ticketIdY = scanHintY + 38;
   const bottomPad = 48;
 
-  const cardH = idBoxY + idBoxH + bottomPad - cardY;
+  const cardH = ticketIdY + bottomPad - cardY;
   const height = cardY + cardH + cardY;
   canvas.height = height;
 
@@ -297,47 +302,45 @@ async function renderDownloadableTicket(data: TicketPayload): Promise<string> {
 
   // Series title & Edition subtitle
   ctx.fillStyle = '#1b1f24';
-  ctx.font = '800 42px system-ui, -apple-system, sans-serif';
-  drawWrappedText(ctx, data.seriesName, cardX + padX, cardY + 184, cardW - padX * 2, 48, 1);
+  ctx.font = seriesFont;
+  drawLines(ctx, seriesLines, infoX, seriesY, 48);
 
   ctx.fillStyle = '#5e6670';
-  ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-  drawWrappedText(ctx, data.editionName, cardX + padX, cardY + 228, cardW - padX * 2, 32, 2);
+  ctx.font = secondaryFont;
+  drawLines(ctx, editionLines, infoX, editionY, lineHeight);
 
   // Tear divider #1
   drawTearLine(ctx, cardX, cardW, tear1Y, notchR, stageBg);
 
   // Attendee & Event metadata section
-  const infoX = cardX + padX;
-
   ctx.fillStyle = '#8b949e';
   ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-  ctx.fillText('NAMA', infoX, namaLabelY);
+  ctx.fillText('NAMA', infoX, nameLabelY);
 
   ctx.fillStyle = '#1b1f24';
-  ctx.font = '700 36px system-ui, -apple-system, sans-serif';
-  drawLines(ctx, nameLines, infoX, namaLabelY + 42, 42);
+  ctx.font = nameFont;
+  drawLines(ctx, nameLines, infoX, nameY, 42);
 
-  if (data.instagram) {
-    ctx.fillStyle = '#5e6670';
-    ctx.font = '500 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText(data.instagram, infoX, instagramY);
-  }
+  ctx.fillStyle = '#5e6670';
+  ctx.font = secondaryFont;
+  drawLines(ctx, attendeeLines, infoX, attendeeY, lineHeight);
 
-  // 2x2 details grid matching on-screen ticket
   const drawMetaCell = (label: string, lines: string[], x: number, y: number): void => {
     ctx.fillStyle = '#8b949e';
     ctx.font = '700 18px system-ui, -apple-system, sans-serif';
     ctx.fillText(label.toUpperCase(), x, y);
     ctx.fillStyle = '#1b1f24';
-    ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-    drawLines(ctx, lines, x, y + 32, 32);
+    ctx.font = metaFont;
+    drawLines(ctx, lines, x, y + metaLabelGap, lineHeight);
   };
 
-  drawMetaCell('Hadir Sebagai', catLines, infoX, gridStartY);
-  drawMetaCell('Tanggal', dateLines, infoX + colW + colGap, gridStartY);
-  drawMetaCell('Waktu', timeLines, infoX, row2Y);
-  drawMetaCell('Lokasi', venueLines, infoX + colW + colGap, row2Y);
+  drawMetaCell('Tanggal', dateLines, infoX, scheduleY);
+  if (timeLines.length) {
+    drawMetaCell('Waktu', timeLines, infoX + colW + colGap, scheduleY);
+  }
+  if (venueLines.length) {
+    drawMetaCell('Lokasi', venueLines, infoX, venueY);
+  }
 
   // Tear divider #2
   drawTearLine(ctx, cardX, cardW, tear2Y, notchR, stageBg);
@@ -365,25 +368,25 @@ async function renderDownloadableTicket(data: TicketPayload): Promise<string> {
   ctx.fillStyle = '#8b949e';
   ctx.font = '600 18px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('PINDAI SAAT CHECK-IN', cardX + cardW / 2, qrFrameY + qrFrameSize + 38);
+  const centerX = cardX + cardW / 2;
+  ctx.fillText('PINDAI SAAT CHECK-IN', centerX, scanHintY);
 
-  // Bottom ID TIKET rounded box
-  ctx.fillStyle = '#f8f9fa';
-  ctx.strokeStyle = '#e9ecef';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(idBoxX, idBoxY, idBoxW, idBoxH, 20);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#8b949e';
-  ctx.font = '700 17px system-ui, -apple-system, sans-serif';
-  ctx.fillText('ID TIKET', cardX + cardW / 2, idBoxY + 36);
-
-  ctx.fillStyle = '#1b1f24';
-  ctx.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(data.ticketCode, cardX + cardW / 2, idBoxY + 78);
+  const idLabel = 'ID TIKET';
+  const idLabelFont = '700 17px system-ui, -apple-system, sans-serif';
+  const idCodeFont = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+  const idGap = 14;
+  ctx.font = idLabelFont;
+  const idLabelWidth = ctx.measureText(idLabel).width;
+  ctx.font = idCodeFont;
+  const idCodeWidth = ctx.measureText(data.ticketCode).width;
+  const idLabelX = centerX - (idLabelWidth + idGap + idCodeWidth) / 2;
   ctx.textAlign = 'left';
+  ctx.fillStyle = '#8b949e';
+  ctx.font = idLabelFont;
+  ctx.fillText(idLabel, idLabelX, ticketIdY);
+  ctx.fillStyle = '#1b1f24';
+  ctx.font = idCodeFont;
+  ctx.fillText(data.ticketCode, idLabelX + idLabelWidth + idGap, ticketIdY);
 
   ctx.restore();
 

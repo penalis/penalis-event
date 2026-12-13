@@ -165,7 +165,8 @@ Open Graph metadata (`og:title`, `og:description`, `og:url`, `og:image`, `twitte
 
 ## 5. E-Ticket PNG & Invitation Share Cards
 
-- **Downloadable E-Ticket PNG (`src/ticket.ts`):** Pre-measures wrapped participant name and 2×2 metadata lines (`Hadir Sebagai`, compact `Minggu, 27 Des 2026` date, time, venue) before sizing the Canvas 2D height dynamically (`width = 960`, symmetric top/bottom stage padding and consistent bottom card padding). Renders the boarding-pass gradient header, semicircular perforated notches, QR Code, and `ID TIKET` box.
+- **On-page e-ticket (`templates/event-ticket.php`):** The participant name uses the full width, with the Instagram handle and attendance category on a wrapping line below it. Date and time share a row, the venue gets a full row, and the ticket ID sits directly under the QR check-in hint.
+- **Downloadable E-Ticket PNG (`src/ticket.ts`):** Uses the same information order as the on-page ticket. The Canvas 2D renderer measures wrapped text before setting the height and keeps the width at 960 px. The QR code retains its scan margin, with the ticket ID centered on one line below the check-in hint.
 - **QR-Free Share Cards (`src/share-card.ts`, `src/share-card-modal.ts`):**
   - **Inline preview:** Active and checked-in tickets show a personalized Story image beside the e-ticket on desktop and below it on mobile. On desktop, both columns have equal widths and the e-ticket targets the same 9:16 ratio, growing vertically when its content needs extra space. The preview and **Bagikan Undangan** dialog use the same renderer and default to **Desain Acara**, with **Senja** as fallback. Cancelled tickets omit the invitation.
   - **Built-in Themes:** Story (`9:16`, 1080×1920) and Feed (`1:1`, 1080×1080) across **Kertas**, **Senja**, and **Malam** themes, displaying attendee name, full Indonesian date, time, venue, and `/event/...` URL without exposing the QR code or bearer token.
