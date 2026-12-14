@@ -37,7 +37,7 @@ Core UX invariants (do not break these):
 - `src/` — Vite TypeScript entrypoints and modules:
   - `src/ticket.ts` (`qrcode` + dynamic-height Canvas 2D PNG E-Ticket renderer + copy-link + Share Card modal trigger)
   - `src/share-card.ts` & `src/share-card-modal.ts` (QR-free invitation Share Card generator for Story `9:16` / Feed `1:1` + custom Canva Story `9:16` template rendering)
-  - `src/checkin.ts` (`@zxing/browser` rear-camera QR scanner + 3.5s scan debounce + Web Audio chime + manual ticket-code lookup and confirmation + session history)
+  - `src/checkin.ts` (`@zxing/browser` rear-camera QR scanner + USB HID keyboard input + 3.5s scan debounce + Web Audio chime + manual ticket-code lookup and confirmation + session history)
 - `tests/run-tests.php` — Plain-PHP domain policy and repository transaction tests.
 
 ---
@@ -50,7 +50,7 @@ Core UX invariants (do not break these):
 | `/event/<segmen>/` | Segment overview + fragment cards | Public | `DONOTCACHEPAGE` |
 | `/event/<segmen>/<fragmen>/` | Fragment details, quota, registration form, Dukung Penalis | Public (`draft` visible to staff only) | `DONOTCACHEPAGE` + `nocache_headers()` |
 | `/event/t/<token>/` | Digital QR ticket (bearer credential) | Anyone with token (`noindex`) | `DONOTCACHEPAGE` + `Cache-Control: no-store, private` |
-| `/event/check-in/` | Camera QR scanner for venue staff | `edit_others_posts` (redirects guests to login) | `DONOTCACHEPAGE` + `Cache-Control: no-store, private` |
+| `/event/check-in/` | Camera and USB QR scanner for venue staff | `edit_others_posts` (redirects guests to login) | `DONOTCACHEPAGE` + `Cache-Control: no-store, private` |
 
 Admin capabilities:
 - `edit_others_posts` (Editor & Administrator): Manage Segmen, Fragmen, Participants, Manual Check-in, Cancel, CSV Export, QR Scanner.

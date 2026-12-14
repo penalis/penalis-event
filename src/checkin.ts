@@ -100,7 +100,7 @@ async function requestCheckin(endpoint: string, nonce: string, params: Record<st
   })) as Promise<CheckinResponse>;
 }
 
-async function initCheckinScanner(): Promise<void> {
+function initCheckinScanner(): void {
   const config = loadConfig();
   if (!config) {
     return;
@@ -110,6 +110,13 @@ async function initCheckinScanner(): Promise<void> {
   const statusEl = document.getElementById('pe-scanner-status');
   const toggleBtn = document.getElementById('pe-scanner-toggle-btn') as HTMLButtonElement | null;
   const cameraSelect = document.getElementById('pe-camera-select') as HTMLSelectElement | null;
+  const cameraModeBtn = document.getElementById('pe-mode-camera') as HTMLButtonElement | null;
+  const usbModeBtn = document.getElementById('pe-mode-usb') as HTMLButtonElement | null;
+  const cameraPanel = document.getElementById('pe-camera-panel');
+  const usbPanel = document.getElementById('pe-usb-panel');
+  const usbForm = document.getElementById('pe-usb-checkin-form') as HTMLFormElement | null;
+  const usbInput = document.getElementById('pe-usb-ticket') as HTMLInputElement | null;
+  const usbSubmit = document.getElementById('pe-usb-submit') as HTMLButtonElement | null;
   const resultEl = document.getElementById('pe-checkin-result');
   const manualForm = document.getElementById('pe-manual-checkin-form') as HTMLFormElement | null;
   const manualInput = document.getElementById('pe-manual-ticket-code') as HTMLInputElement | null;
@@ -122,11 +129,16 @@ async function initCheckinScanner(): Promise<void> {
 
   const reader = new BrowserQRCodeReader();
   let controls: IScannerControls | null = null;
+  let mode: 'camera' | 'usb' = 'camera';
+  let cameraAttempt = 0;
+  let cameraStarting = false;
   let scanning = false;
   let inFlight = false;
   let lastToken = '';
   let lastTokenAt = 0;
   let totalAttempts = 0;
+  const cameraReady = 'Kamera aktif — arahkan ke QR Code tiket peserta';
+  const usbReady = 'Scanner USB siap — arahkan QR Code tiket ke scanner';
 
   const setStatus = (text: string) => {
     if (statusEl) {
@@ -223,8 +235,13 @@ async function initCheckinScanner(): Promise<void> {
     }
 
     inFlight = true;
+    const source = mode;
     lastToken = trimmed;
     lastTokenAt = now;
+    if (usbInput && usbSubmit) {
+      usbInput.readOnly = true;
+      usbSubmit.disabled = true;
+    }
     setStatus('Memverifikasi tiket...');
 
     try {
@@ -240,6 +257,9 @@ async function initCheckinScanner(): Promise<void> {
         playBeep('error');
       }
     } catch {
+      if (source === 'usb') {
+        lastToken = '';
+      }
       const errRes: CheckinResponse = {
         ok: false,
         code: 'network_error',
@@ -249,13 +269,20 @@ async function initCheckinScanner(): Promise<void> {
       playBeep('error');
     } finally {
       inFlight = false;
-      if (scanning) {
-        setStatus('Kamera aktif — arahkan ke QR Code tiket peserta');
+      if (usbInput && usbSubmit) {
+        usbInput.readOnly = false;
+        usbSubmit.disabled = false;
+      }
+      if (mode === 'usb') {
+        setStatus(usbReady);
+      } else if (scanning) {
+        setStatus(cameraReady);
       }
     }
   };
 
   const stopCamera = () => {
+    cameraAttempt += 1;
     if (controls) {
       controls.stop();
       controls = null;
@@ -264,18 +291,26 @@ async function initCheckinScanner(): Promise<void> {
     if (toggleBtn) {
       toggleBtn.textContent = 'Aktifkan Kamera';
     }
-    setStatus('Kamera nonaktif. Klik "Aktifkan Kamera" untuk mulai memindai.');
+    setStatus('Kamera nonaktif. Klik Aktifkan Kamera untuk mulai memindai.');
   };
 
   const startCamera = async (preferredDeviceId?: string) => {
-    if (!videoEl) {
+    if (!videoEl || mode !== 'camera' || cameraStarting) {
       return;
     }
     stopCamera();
+    const attempt = cameraAttempt;
+    cameraStarting = true;
+    if (toggleBtn) {
+      toggleBtn.disabled = true;
+    }
     setStatus('Meminta izin akses kamera...');
 
     try {
       const devices = await BrowserQRCodeReader.listVideoInputDevices();
+      if (attempt !== cameraAttempt) {
+        return;
+      }
       if (cameraSelect && devices.length > 0) {
         cameraSelect.innerHTML = '';
         devices.forEach((dev, idx) => {
@@ -296,27 +331,42 @@ async function initCheckinScanner(): Promise<void> {
         cameraSelect.value = deviceId;
       }
 
-      controls = await reader.decodeFromVideoDevice(deviceId, videoEl, (result) => {
-        if (result) {
+      const newControls = await reader.decodeFromVideoDevice(deviceId, videoEl, (result) => {
+        if (result && attempt === cameraAttempt) {
           void submitToken(result.getText());
         }
       });
+      if (attempt !== cameraAttempt) {
+        newControls.stop();
+        return;
+      }
+      controls = newControls;
 
       scanning = true;
       if (toggleBtn) {
         toggleBtn.textContent = 'Hentikan Kamera';
       }
-      setStatus('Kamera aktif — arahkan ke QR Code tiket peserta');
-    } catch {
-      scanning = false;
-      if (toggleBtn) {
-        toggleBtn.textContent = 'Coba Aktifkan Kamera';
+      if (!inFlight) {
+        setStatus(cameraReady);
       }
-      setStatus('Kamera tidak tersedia atau izin ditolak. Gunakan input manual di bawah.');
+    } catch {
+      if (attempt === cameraAttempt) {
+        scanning = false;
+        if (toggleBtn) {
+          toggleBtn.textContent = 'Coba Aktifkan Kamera';
+        }
+        setStatus('Kamera tidak tersedia atau izin ditolak. Gunakan Scanner USB atau Input Manual.');
+      }
+    } finally {
+      cameraStarting = false;
+      if (toggleBtn) {
+        toggleBtn.disabled = false;
+      }
     }
   };
 
   if (toggleBtn) {
+    toggleBtn.disabled = false;
     toggleBtn.addEventListener('click', () => {
       if (scanning) {
         stopCamera();
@@ -332,6 +382,53 @@ async function initCheckinScanner(): Promise<void> {
         void startCamera(cameraSelect.value);
       }
     });
+  }
+
+  if (cameraModeBtn && usbModeBtn && cameraPanel && usbPanel && usbForm && usbInput && usbSubmit) {
+    const changeMode = (nextMode: typeof mode) => {
+      if (nextMode !== mode) {
+        stopCamera();
+        mode = nextMode;
+        const useUsb = mode === 'usb';
+        cameraModeBtn.setAttribute('aria-pressed', String(!useUsb));
+        usbModeBtn.setAttribute('aria-pressed', String(useUsb));
+        cameraPanel.hidden = useUsb;
+        usbPanel.hidden = !useUsb;
+        usbInput.value = '';
+        if (useUsb) {
+          setStatus(inFlight ? 'Memverifikasi tiket...' : usbReady);
+        }
+      }
+      if (mode === 'usb') {
+        usbInput.focus();
+      }
+    };
+    cameraModeBtn.addEventListener('click', () => changeMode('camera'));
+    usbModeBtn.addEventListener('click', () => changeMode('usb'));
+    usbForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (mode !== 'usb' || inFlight || !usbInput.value.trim()) {
+        return;
+      }
+      const value = usbInput.value;
+      usbInput.value = '';
+      usbInput.focus();
+      void submitToken(value);
+    });
+    usbForm.closest('.penalis-event-root')?.addEventListener('click', (event) => {
+      const target = event.target;
+      if (mode !== 'usb' || !(event instanceof MouseEvent) || event.detail === 0 || event.defaultPrevented || !(target instanceof Element)) {
+        return;
+      }
+      // Leave intentional interactions and text selection alone.
+      if (target.closest('a, button, input, select, textarea, label, summary, [contenteditable], [tabindex], [role="button"], [role="link"]') || window.getSelection()?.isCollapsed === false) {
+        return;
+      }
+      usbInput.focus({ preventScroll: true });
+    });
+    cameraModeBtn.disabled = false;
+    usbModeBtn.disabled = false;
+    usbSubmit.disabled = false;
   }
 
   if (manualForm && manualInput && manualBtn && manualResult && manualActions && manualConfirm) {
@@ -404,9 +501,6 @@ async function initCheckinScanner(): Promise<void> {
     });
     manualBtn.disabled = false;
   }
-
-  // Attempt auto-start camera on load; falls back gracefully if permission is blocked.
-  void startCamera();
 }
 
-void initCheckinScanner();
+initCheckinScanner();

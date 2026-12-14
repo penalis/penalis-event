@@ -3,7 +3,7 @@
  * Staff-only Venue QR Check-in Scanner template (`/event/check-in/`).
  *
  * Uses the full-width 1280px Penalis container with a Senator/Panitia header
- * and a 2-column workspace (camera scanner + live verification on the left;
+ * and a 2-column workspace (QR scanner + live verification on the left;
  * manual fallback + session scan history on the right).
  *
  * @package Penalis_Event
@@ -46,7 +46,7 @@ get_header();
 							<span>Panitia &middot; <?php echo esc_html( $user->display_name ); ?></span>
 						</span>
 					</div>
-					<p class="pe-hero__subtitle">Arahkan kamera ke QR Code tiket untuk mencatat kehadiran secara otomatis.</p>
+					<p class="pe-hero__subtitle">Pindai QR Code e-ticket dengan kamera atau scanner USB untuk mencatat kehadiran.</p>
 				</div>
 
 				<div class="pe-checkin-header__actions">
@@ -65,21 +65,32 @@ get_header();
 			<div class="pe-checkin-layout">
 				<div class="pe-checkin-main">
 					<section class="pe-card pe-scanner-card" aria-label="Pemindai QR">
-						<div class="pe-scanner-viewport">
-							<video id="pe-scanner-video" class="pe-scanner-video" playsinline muted></video>
-							<div class="pe-scanner-frame" aria-hidden="true"></div>
+						<div class="pe-scanner-modes" role="group" aria-label="Mode pemindaian">
+							<button type="button" class="pe-btn pe-btn--secondary pe-btn--sm" id="pe-mode-camera" aria-controls="pe-camera-panel" aria-pressed="true" disabled>Kamera</button>
+							<button type="button" class="pe-btn pe-btn--secondary pe-btn--sm" id="pe-mode-usb" aria-controls="pe-usb-panel" aria-pressed="false" disabled>Scanner USB</button>
+						</div>
+						<div id="pe-camera-panel">
+							<div class="pe-scanner-viewport">
+								<video id="pe-scanner-video" class="pe-scanner-video" playsinline muted></video>
+								<div class="pe-scanner-frame" aria-hidden="true"></div>
+							</div>
+							<div class="pe-scanner-controls">
+								<button type="button" class="pe-btn pe-btn--senator" id="pe-scanner-toggle-btn" disabled>Aktifkan Kamera</button>
+								<select id="pe-camera-select" class="pe-select-inline" aria-label="Pilih kamera" hidden></select>
+							</div>
+						</div>
+						<div id="pe-usb-panel" hidden>
+							<p class="pe-muted" id="pe-usb-hint">Gunakan mode USB HID keyboard dengan Enter setelah scan. Pilih kolom di bawah, lalu arahkan QR Code e-ticket ke scanner. Jika alat tidak mengirim Enter, klik Verifikasi Tiket.</p>
+							<form id="pe-usb-checkin-form" class="pe-manual-form" method="post">
+								<label for="pe-usb-ticket" class="pe-sr-only">Hasil scan QR e-ticket</label>
+								<input id="pe-usb-ticket" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="pe-usb-hint" placeholder="Hasil scan QR e-ticket">
+								<button type="submit" class="pe-btn pe-btn--senator" id="pe-usb-submit" disabled>Verifikasi Tiket</button>
+							</form>
 						</div>
 
 						<p class="pe-scanner-status" id="pe-scanner-status" role="status" aria-live="polite">
-							Menyiapkan kamera...
+							Kamera nonaktif. Klik Aktifkan Kamera untuk mulai memindai.
 						</p>
-
-						<div class="pe-scanner-controls">
-							<button type="button" class="pe-btn pe-btn--senator" id="pe-scanner-toggle-btn">
-								Aktifkan Kamera
-							</button>
-							<select id="pe-camera-select" class="pe-select-inline" aria-label="Pilih kamera" hidden></select>
-						</div>
 
 						<div id="pe-checkin-result" class="pe-checkin-result" role="status" aria-live="assertive" hidden></div>
 					</section>

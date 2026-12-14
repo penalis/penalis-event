@@ -55,7 +55,7 @@ Vite — with no external SaaS backend and no React runtime overhead.
   and E-Tickets, with an accessible `<dialog>` modal) and a global volunteer
   recruitment card.
 - **Staff QR Check-in Scanner (`/event/check-in/`)** — Staff-only
-  (`edit_others_posts`) two-column workspace with rear-camera scanning
+  (`edit_others_posts`) two-column workspace with camera and USB HID scanning
   (`@zxing/browser`), 3.5-second scan debounce, Web Audio chime, ticket-code
   lookup and confirmation for manual check-in, and session history.
 - **Centralized `wp-admin` Console (`Penalis Event`)** — Manage **Segmen
