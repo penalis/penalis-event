@@ -3,7 +3,7 @@ Contributors: penalis
 Tags: events, registration, tickets, qr-code, check-in, community
 Requires at least: 6.0
 Requires PHP: 8.2
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,10 @@ No. Registration acquires a per-edition MySQL advisory lock (`GET_LOCK`) and exe
 By default, uninstalling the plugin preserves all database tables and settings so participant histories are never lost accidentally. Data removal on uninstall is strictly opt-in under **Penalis Event → Pengaturan → Keamanan & Data**.
 
 == Changelog ==
+
+= 1.5.0 =
+* Feature: Check in e-tickets with a USB HID scanner or a camera. USB mode submits on Enter and restores input focus after clicks on blank areas. Camera mode starts on demand.
+* Fix: Use the same edition lock for registration and cancellation, and roll back participant and capacity changes when a database write fails.
 
 = 1.4.0 =
 * Feature: Show a personal invitation alongside active e-tickets and require a custom Story template before opening registration. After check-in, show the e-ticket in a single column.
