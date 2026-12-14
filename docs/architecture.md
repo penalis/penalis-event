@@ -34,7 +34,12 @@ penalis-event/
 │   ├── class-repository.php           CRUD & atomic transactional operations (GET_LOCK + FOR UPDATE)
 │   ├── class-rest-api.php             Registration, QR check-in, and manual ticket-code check-in REST endpoints
 │   ├── class-frontend.php             /event/* rewrite rules, router, OG/noindex meta, Vite manifest loader
-│   └── class-admin.php                wp-admin console (Semua Event, Segmen Event, Scanner Check-in, Pengaturan) + WP Dashboard widget
+│   ├── class-admin.php                wp-admin console coordinator/facade (menus, assets, Scanner launcher, shared SEO fields & notices)
+│   ├── class-admin-widget.php         WP Dashboard overview widget (`Penalis Event — Agenda & Peserta`)
+│   ├── class-admin-editions.php       Semua Event list, Fragmen create/edit form & participant detail screen
+│   ├── class-admin-series.php         Segmen Event create/edit/list screen
+│   ├── class-admin-settings.php       2-column vertical sidebar Pengaturan (4 tabs) & save/reset handlers
+│   └── class-admin-actions.php        admin-post.php CRUD/check-in/cancel handlers & UTF-8 CSV participant export
 ├── src/
 │   ├── ticket.ts                      E-Ticket QR canvas, dynamic-height PNG renderer, copy link & Share Card trigger
 │   ├── share-card.ts                  QR-free Story (9:16) & Feed (1:1) Canvas 2D generator + custom Canva template
