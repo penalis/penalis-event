@@ -611,4 +611,134 @@ final class Penalis_Event_Frontend {
 			esc_url( $url )
 		);
 	}
+
+	/**
+	 * Resolve the single currently open Penalis community event announcement
+	 * for public theme and writer dashboard integrations, or null when no
+	 * edition is currently open for registration.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function open_event_announcement() {
+		/**
+		 * Filter the open community event announcement payload.
+		 *
+		 * Return an associative array to override the announcement, `false` to
+		 * suppress it completely, or `null` to resolve automatically from open
+		 * editions.
+		 *
+		 * @param array<string,mixed>|false|null $announcement Filtered announcement payload.
+		 */
+		$filtered = apply_filters( 'penalis_event_open_event_announcement', null );
+		if ( false === $filtered ) {
+			return null;
+		}
+		if ( is_array( $filtered ) ) {
+			return self::sanitize_open_event_payload( $filtered );
+		}
+
+		try {
+			$editions = Penalis_Event_Repository::list_editions( array( 'public_only' => true ) );
+			if ( ! is_array( $editions ) || empty( $editions ) ) {
+				return null;
+			}
+
+			$open_editions = array_values(
+				array_filter(
+					$editions,
+					static function ( $edition ) {
+						return is_array( $edition )
+							&& isset( $edition['effective_status'] )
+							&& Penalis_Event_Policy::STATUS_OPEN === (string) $edition['effective_status'];
+					}
+				)
+			);
+
+			if ( empty( $open_editions ) ) {
+				return null;
+			}
+
+			usort(
+				$open_editions,
+				static function ( $a, $b ) {
+					$date_a = isset( $a['event_date'] ) && '' !== trim( (string) $a['event_date'] ) ? (string) $a['event_date'] : '9999-12-31';
+					$date_b = isset( $b['event_date'] ) && '' !== trim( (string) $b['event_date'] ) ? (string) $b['event_date'] : '9999-12-31';
+					if ( $date_a !== $date_b ) {
+						return strcmp( $date_a, $date_b );
+					}
+					return (int) ( $b['id'] ?? 0 ) <=> (int) ( $a['id'] ?? 0 );
+				}
+			);
+
+			$edition  = $open_editions[0];
+			$capacity = max( 1, (int) ( $edition['capacity'] ?? 0 ) );
+			$count    = max( 0, (int) ( $edition['registration_count'] ?? 0 ) );
+			$seats    = max( 0, $capacity - $count );
+
+			$thumbnail_url = '';
+			$thumb_id      = isset( $edition['thumbnail_id'] ) ? (int) $edition['thumbnail_id'] : 0;
+			if ( $thumb_id > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
+				$raw_thumb = wp_get_attachment_image_url( $thumb_id, 'medium' );
+				if ( is_string( $raw_thumb ) && '' !== $raw_thumb ) {
+					$thumbnail_url = $raw_thumb;
+				}
+			}
+
+			$series_slug  = (string) ( $edition['series_slug'] ?? '' );
+			$edition_slug = (string) ( $edition['slug'] ?? '' );
+			$url          = ( '' !== $series_slug && '' !== $edition_slug )
+				? self::edition_url( $series_slug, $edition_slug )
+				: self::events_home_url();
+
+			return self::sanitize_open_event_payload(
+				array(
+					'id'             => (int) ( $edition['id'] ?? 0 ),
+					'seriesName'     => (string) ( $edition['series_name'] ?? '' ),
+					'name'           => (string) ( $edition['name'] ?? '' ),
+					'dateLabel'      => Penalis_Event_Policy::format_short_indonesian_date( (string) ( $edition['event_date'] ?? '' ) ),
+					'timeLabel'      => Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) ),
+					'venue'          => (string) ( $edition['venue'] ?? '' ),
+					'remainingSeats' => $seats,
+					'capacity'       => $capacity,
+					'thumbnailUrl'   => $thumbnail_url,
+					'url'            => $url,
+				)
+			);
+		} catch ( Throwable $e ) {
+			return null;
+		}
+	}
+
+	/**
+	 * Validate and normalize an open-event announcement payload.
+	 *
+	 * @param array<string,mixed> $raw Raw announcement fields.
+	 * @return array<string,mixed>|null
+	 */
+	public static function sanitize_open_event_payload( array $raw ) {
+		$id   = isset( $raw['id'] ) ? (int) $raw['id'] : 0;
+		$name = isset( $raw['name'] ) ? trim( sanitize_text_field( (string) $raw['name'] ) ) : '';
+		$url  = isset( $raw['url'] ) ? esc_url_raw( (string) $raw['url'] ) : '';
+
+		if ( $id <= 0 || '' === $name || '' === $url ) {
+			return null;
+		}
+
+		$capacity = isset( $raw['capacity'] ) ? max( 1, (int) $raw['capacity'] ) : 1;
+		$seats    = isset( $raw['remainingSeats'] ) ? max( 0, (int) $raw['remainingSeats'] ) : 0;
+		$thumb    = isset( $raw['thumbnailUrl'] ) ? esc_url_raw( (string) $raw['thumbnailUrl'] ) : '';
+
+		return array(
+			'id'             => $id,
+			'seriesName'     => isset( $raw['seriesName'] ) ? trim( sanitize_text_field( (string) $raw['seriesName'] ) ) : '',
+			'name'           => $name,
+			'dateLabel'      => isset( $raw['dateLabel'] ) ? trim( sanitize_text_field( (string) $raw['dateLabel'] ) ) : '',
+			'timeLabel'      => isset( $raw['timeLabel'] ) ? trim( sanitize_text_field( (string) $raw['timeLabel'] ) ) : '',
+			'venue'          => isset( $raw['venue'] ) ? trim( sanitize_text_field( (string) $raw['venue'] ) ) : '',
+			'remainingSeats' => $seats,
+			'capacity'       => $capacity,
+			'thumbnailUrl'   => $thumb,
+			'url'            => $url,
+		);
+	}
 }

@@ -33,7 +33,7 @@ penalis-event/
 │   ├── class-rate-limiter.php         Transient IP rate limiter with trusted proxy CIDR support
 │   ├── class-repository.php           CRUD & atomic transactional operations (GET_LOCK + FOR UPDATE)
 │   ├── class-rest-api.php             Registration, QR check-in, and manual ticket-code check-in REST endpoints
-│   ├── class-frontend.php             /event/* rewrite rules, router, OG/noindex meta, Vite manifest loader
+│   ├── class-frontend.php             /event/* rewrite rules, router, OG/noindex meta, Vite manifest loader & open_event_announcement()
 │   ├── class-admin.php                wp-admin console coordinator/facade (menus, assets, Scanner launcher, shared SEO fields & notices)
 │   ├── class-admin-widget.php         WP Dashboard overview widget (`Penalis Event — Agenda & Peserta`)
 │   ├── class-admin-editions.php       Semua Event list, Fragmen create/edit form & participant detail screen
