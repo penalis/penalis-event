@@ -82,10 +82,10 @@ When bumping the plugin version, update all four places together (verified autom
 Run all quality checks from the plugin root directory before finishing any task:
 
 ```bash
-npm run check                                                             # tsc --noEmit && vite build (updates build/manifest.json)
+composer check                                                            # WPCS lint (phpcs.xml.dist) + policy tests
+npm run check                                                             # eslint --max-warnings=0 && tsc --noEmit && vite build
 node --check assets/js/admin.js assets/js/event-register.js               # Plain JS syntax check
-find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
-php tests/run-tests.php                                                   # Plain-PHP domain policy tests
+find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 ```
 
 Note: `build/` is gitignored; make sure `npm run build` has been run locally after editing `src/*.ts`. Release ZIPs built by `.github/workflows/release.yml` automatically compile and bundle `build/`.

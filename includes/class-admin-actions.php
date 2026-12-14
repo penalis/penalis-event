@@ -32,7 +32,7 @@ final class Penalis_Event_Admin_Actions {
 				'slug'         => isset( $_POST['slug'] ) ? wp_unslash( $_POST['slug'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'description'  => isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'thumbnail_id' => isset( $_POST['thumbnail_id'] ) ? absint( $_POST['thumbnail_id'] ) : 0,
-				'sort_order'   => isset( $_POST['sort_order'] ) ? (int) wp_unslash( $_POST['sort_order'] ) : 0,
+				'sort_order'   => isset( $_POST['sort_order'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['sort_order'] ) ) : 0,
 			) + Penalis_Event_Admin::posted_seo_fields()
 		);
 

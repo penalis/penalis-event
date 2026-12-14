@@ -101,6 +101,11 @@ final class Penalis_Event_Frontend {
 		return $disabled || '' !== self::request_route();
 	}
 
+	/**
+	 * Resolve and validate the current plugin route query variable.
+	 *
+	 * @return string
+	 */
 	private static function request_route() {
 		$value = get_query_var( 'penalis_event_route', '' );
 		$route = is_string( $value ) ? sanitize_key( $value ) : '';
@@ -129,13 +134,13 @@ final class Penalis_Event_Frontend {
 		}
 
 		$context = array(
-			'route'        => $route,
-			'not_found'    => false,
-			'forbidden'    => false,
-			'page_title'   => 'Event Penalis',
-			'description'  => self::DEFAULT_META_DESCRIPTION,
-			'canonical'    => self::events_home_url(),
-			'noindex'      => false,
+			'route'       => $route,
+			'not_found'   => false,
+			'forbidden'   => false,
+			'page_title'  => 'Event Penalis',
+			'description' => self::DEFAULT_META_DESCRIPTION,
+			'canonical'   => self::events_home_url(),
+			'noindex'     => false,
 		);
 
 		switch ( $route ) {
@@ -163,12 +168,12 @@ final class Penalis_Event_Frontend {
 					$segments[]                = $series;
 				}
 
-				$context = array_replace( $context, self::automatic_seo_text( $route, $settings ) );
+				$context                     = array_replace( $context, self::automatic_seo_text( $route, $settings ) );
 				$context['home_heading']     = (string) $settings['home_heading'];
 				$context['home_description'] = (string) $settings['home_description'];
-				$context['segments']    = $segments;
-				$context['series_list'] = $segments;
-				$context['og_image']    = Penalis_Event_Schema::default_og_image_url();
+				$context['segments']         = $segments;
+				$context['series_list']      = $segments;
+				$context['og_image']         = Penalis_Event_Schema::default_og_image_url();
 				self::apply_seo_metadata( $context, $settings, 'home_' );
 				status_header( 200 );
 				break;
@@ -197,18 +202,18 @@ final class Penalis_Event_Frontend {
 					: '';
 
 				foreach ( $editions as $idx => $ed ) {
-					$ed_thumb_id  = (int) ( $ed['thumbnail_id'] ?? 0 );
-					$ed_thumb_url = ( $ed_thumb_id > 0 && wp_attachment_is_image( $ed_thumb_id ) )
+					$ed_thumb_id                       = (int) ( $ed['thumbnail_id'] ?? 0 );
+					$ed_thumb_url                      = ( $ed_thumb_id > 0 && wp_attachment_is_image( $ed_thumb_id ) )
 						? (string) wp_get_attachment_image_url( $ed_thumb_id, 'large' )
 						: '';
 					$editions[ $idx ]['thumbnail_url'] = '' !== $ed_thumb_url ? $ed_thumb_url : $series_thumb_url;
 				}
 
-				$context = array_replace( $context, self::automatic_seo_text( $route, $series ) );
-				$context['series']      = $series;
-				$context['editions']    = $editions;
-				$context['canonical']   = self::series_url( (string) $series['slug'] );
-				$context['og_image']    = '' !== $series_thumb_url ? $series_thumb_url : Penalis_Event_Schema::default_og_image_url();
+				$context              = array_replace( $context, self::automatic_seo_text( $route, $series ) );
+				$context['series']    = $series;
+				$context['editions']  = $editions;
+				$context['canonical'] = self::series_url( (string) $series['slug'] );
+				$context['og_image']  = '' !== $series_thumb_url ? $series_thumb_url : Penalis_Event_Schema::default_og_image_url();
 				self::apply_seo_metadata( $context, $series );
 				status_header( 200 );
 				break;
@@ -231,12 +236,12 @@ final class Penalis_Event_Frontend {
 					? (string) wp_get_attachment_image_url( $ed_thumb_id, 'large' )
 					: '';
 
-				$context = array_replace( $context, self::automatic_seo_text( $route, $edition ) );
-				$context['edition']     = $edition;
-				$context['stats']       = Penalis_Event_Repository::edition_stats( $edition );
-				$context['canonical']   = self::edition_url( (string) $edition['series_slug'], (string) $edition['slug'] );
-				$context['og_image']    = '' !== $edition['thumbnail_url'] ? $edition['thumbnail_url'] : Penalis_Event_Schema::default_og_image_url();
-				$context['noindex']     = Penalis_Event_Policy::STATUS_DRAFT === $edition['status'];
+				$context              = array_replace( $context, self::automatic_seo_text( $route, $edition ) );
+				$context['edition']   = $edition;
+				$context['stats']     = Penalis_Event_Repository::edition_stats( $edition );
+				$context['canonical'] = self::edition_url( (string) $edition['series_slug'], (string) $edition['slug'] );
+				$context['og_image']  = '' !== $edition['thumbnail_url'] ? $edition['thumbnail_url'] : Penalis_Event_Schema::default_og_image_url();
+				$context['noindex']   = Penalis_Event_Policy::STATUS_DRAFT === $edition['status'];
 				if ( ! $context['noindex'] ) {
 					self::apply_seo_metadata( $context, $edition );
 				}
@@ -289,7 +294,7 @@ final class Penalis_Event_Frontend {
 		}
 
 		$context['noindex'] = $context['noindex'] || $context['not_found'];
-		self::$context     = $context;
+		self::$context      = $context;
 		remove_action( 'wp_head', 'rel_canonical' );
 	}
 
@@ -329,6 +334,11 @@ final class Penalis_Event_Frontend {
 
 	/**
 	 * Apply optional SEO overrides on top of the route's automatic metadata.
+	 *
+	 * @param array<string,mixed> $context Template/SEO context passed by reference.
+	 * @param array<string,mixed> $fields  Saved series, edition, or settings fields.
+	 * @param string              $prefix  Optional key prefix (`home_` or empty).
+	 * @return void
 	 */
 	private static function apply_seo_metadata( array &$context, array $fields, string $prefix = '' ): void {
 		$title       = (string) ( $fields[ $prefix . 'seo_title' ] ?? '' );
@@ -393,7 +403,11 @@ final class Penalis_Event_Frontend {
 	 */
 	public static function filter_robots( $robots ) {
 		if ( ! empty( self::$context['noindex'] ) ) {
-			return array( 'noindex' => true, 'nofollow' => true, 'noarchive' => true );
+			return array(
+				'noindex'   => true,
+				'nofollow'  => true,
+				'noarchive' => true,
+			);
 		}
 
 		return $robots;
@@ -534,6 +548,7 @@ final class Penalis_Event_Frontend {
 	 */
 	public static function filter_module_script_tag( $tag, $handle, $src ) {
 		if ( in_array( $handle, self::$module_handles, true ) ) {
+			// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Converts already-enqueued Vite entry handle to type="module".
 			return '<script type="module" src="' . esc_url( $src ) . '" id="' . esc_attr( $handle ) . '-js"></script>' . "\n";
 		}
 

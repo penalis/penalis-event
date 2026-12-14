@@ -87,7 +87,7 @@ final class Penalis_Event_Admin_Widget {
 				$stats      = Penalis_Event_Repository::edition_stats( $edition );
 				$pct        = $stats['capacity'] > 0 ? min( 100, (int) round( ( $stats['registered'] / $stats['capacity'] ) * 100 ) ) : 0;
 				$detail_url = admin_url( 'admin.php?page=' . Penalis_Event_Admin::MENU_SLUG . '&view=edition&id=' . (int) $edition['id'] );
-				$title      = trim( (string) ( $edition['series_name'] ?? '' ) . ' — ' . (string) ( $edition['name'] ?? '' ), " —" );
+				$title      = trim( (string) ( $edition['series_name'] ?? '' ) . ' — ' . (string) ( $edition['name'] ?? '' ), ' —' );
 				$meta_parts = array_filter(
 					array(
 						! empty( $edition['event_date'] ) ? wp_date( 'j M Y', strtotime( (string) $edition['event_date'] ) ) : '',

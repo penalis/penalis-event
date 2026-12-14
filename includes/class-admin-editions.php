@@ -576,10 +576,10 @@ final class Penalis_Event_Admin_Editions {
 					<?php
 					$quick_statuses = array(
 						Penalis_Event_Policy::STATUS_COMING_SOON => 'Coming Soon',
-						Penalis_Event_Policy::STATUS_OPEN        => 'Buka Pendaftaran',
-						Penalis_Event_Policy::STATUS_CLOSED      => 'Tutup Pendaftaran',
-						Penalis_Event_Policy::STATUS_FINISHED    => 'Tandai Selesai',
-						Penalis_Event_Policy::STATUS_CANCELLED   => 'Batalkan Acara',
+						Penalis_Event_Policy::STATUS_OPEN => 'Buka Pendaftaran',
+						Penalis_Event_Policy::STATUS_CLOSED => 'Tutup Pendaftaran',
+						Penalis_Event_Policy::STATUS_FINISHED => 'Tandai Selesai',
+						Penalis_Event_Policy::STATUS_CANCELLED => 'Batalkan Acara',
 					);
 					foreach ( $quick_statuses as $target => $label ) :
 						$is_current = $target === (string) $edition['status'];

@@ -13,10 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Data access layer for event series, editions, and registrations.
  */
 final class Penalis_Event_Repository {
-
-	/* =====================================================================
+	/*
+	 * =====================================================================
 	 * Event Series
-	 * ================================================================== */
+	 * =====================================================================
+	 */
 
 	/**
 	 * Fetch all event series ordered by manual `sort_order`, then alphabetically.
@@ -134,6 +135,9 @@ final class Penalis_Event_Repository {
 
 	/**
 	 * Normalize submitted overrides, preserving existing values on partial saves.
+	 *
+	 * @param array<string,mixed> $data Submitted series or edition payload.
+	 * @return array<string,mixed>
 	 */
 	private static function seo_fields( array $data ): array {
 		$fields = array();
@@ -148,9 +152,11 @@ final class Penalis_Event_Repository {
 		return $fields;
 	}
 
-	/* =====================================================================
+	/*
+	 * =====================================================================
 	 * Event Editions (Fragmen)
-	 * ================================================================== */
+	 * =====================================================================
+	 */
 
 	/**
 	 * Fetch editions joined with their series info.
@@ -201,7 +207,7 @@ final class Penalis_Event_Repository {
 		global $wpdb;
 		$editions = Penalis_Event_Schema::editions_table();
 		$series   = Penalis_Event_Schema::series_table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB table query with Schema helper table names.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT e.*, s.name AS series_name, s.slug AS series_slug, s.description AS series_description
@@ -212,6 +218,7 @@ final class Penalis_Event_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return is_array( $row ) ? self::hydrate_edition( $row ) : null;
 	}
@@ -234,7 +241,7 @@ final class Penalis_Event_Repository {
 			return null;
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB table query with Schema helper table names.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT e.*, s.name AS series_name, s.slug AS series_slug, s.description AS series_description
@@ -246,6 +253,7 @@ final class Penalis_Event_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return is_array( $row ) ? self::hydrate_edition( $row ) : null;
 	}
@@ -279,7 +287,7 @@ final class Penalis_Event_Repository {
 		if ( $thumb_id > 0 && ( ! function_exists( 'wp_attachment_is_image' ) || ! wp_attachment_is_image( $thumb_id ) ) ) {
 			$thumb_id = 0;
 		}
-		$tpl_id    = isset( $data['invitation_template_id'] ) ? max( 0, (int) $data['invitation_template_id'] ) : 0;
+		$tpl_id = isset( $data['invitation_template_id'] ) ? max( 0, (int) $data['invitation_template_id'] ) : 0;
 		if ( $tpl_id > 0 && ( ! function_exists( 'wp_attachment_is_image' ) || ! wp_attachment_is_image( $tpl_id ) ) ) {
 			$tpl_id = 0;
 		}
@@ -310,7 +318,7 @@ final class Penalis_Event_Repository {
 		}
 
 		// Ensure slug uniqueness within the same series.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB table query with Schema helper table name.
 		$dup_id = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT id FROM {$table} WHERE series_id = %d AND slug = %s AND id <> %d",
@@ -319,6 +327,7 @@ final class Penalis_Event_Repository {
 				$id
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( $dup_id > 0 ) {
 			return new WP_Error( 'duplicate_slug', 'Slug Fragmen ini sudah dipakai dalam segmen yang sama.' );
 		}
@@ -453,6 +462,13 @@ final class Penalis_Event_Repository {
 		return true;
 	}
 
+	/**
+	 * Ensure editions opening registration configure a valid custom invitation image.
+	 *
+	 * @param string $status      Target edition manual status.
+	 * @param int    $template_id Invitation background attachment ID.
+	 * @return true|WP_Error
+	 */
 	private static function validate_open_invitation( $status, $template_id ) {
 		if ( Penalis_Event_Policy::STATUS_OPEN === $status && ! (
 			$template_id > 0 && wp_attachment_is_image( $template_id ) && wp_get_attachment_image_url( $template_id, 'full' )
@@ -463,9 +479,11 @@ final class Penalis_Event_Repository {
 		return true;
 	}
 
-	/* =====================================================================
+	/*
+	 * =====================================================================
 	 * Atomic Participant Registration & Venue Check-In
-	 * ================================================================== */
+	 * =====================================================================
+	 */
 
 	/**
 	 * Register a participant atomically with capacity and duplicate enforcement.
@@ -499,20 +517,55 @@ final class Penalis_Event_Repository {
 			return new WP_Error( 'not_found', 'Acara tidak ditemukan.', array( 'status' => 404 ) );
 		}
 		if ( '' === $name || strlen( $name ) < 2 || strlen( $name ) > 120 ) {
-			return new WP_Error( 'validation_error', 'Masukkan nama lengkap kamu (2–120 karakter).', array( 'status' => 422, 'field' => 'name' ) );
+			return new WP_Error(
+				'validation_error',
+				'Masukkan nama lengkap kamu (2–120 karakter).',
+				array(
+					'status' => 422,
+					'field'  => 'name',
+				)
+			);
 		}
 		if ( ! Penalis_Event_Policy::is_valid_instagram( $norm_ig ) ) {
-			return new WP_Error( 'validation_error', 'Masukkan username Instagram yang valid (contoh: @username).', array( 'status' => 422, 'field' => 'instagram' ) );
+			return new WP_Error(
+				'validation_error',
+				'Masukkan username Instagram yang valid (contoh: @username).',
+				array(
+					'status' => 422,
+					'field'  => 'instagram',
+				)
+			);
 		}
 		if ( ! Penalis_Event_Policy::is_valid_phone( $norm_phone ) ) {
-			return new WP_Error( 'validation_error', 'Masukkan nomor HP/WhatsApp Indonesia yang valid (contoh: 08123456789).', array( 'status' => 422, 'field' => 'phone' ) );
+			return new WP_Error(
+				'validation_error',
+				'Masukkan nomor HP/WhatsApp Indonesia yang valid (contoh: 08123456789).',
+				array(
+					'status' => 422,
+					'field'  => 'phone',
+				)
+			);
 		}
 		if ( '' !== $raw_email && ! is_email( $email ) ) {
-			return new WP_Error( 'validation_error', 'Format alamat email tidak valid.', array( 'status' => 422, 'field' => 'email' ) );
+			return new WP_Error(
+				'validation_error',
+				'Format alamat email tidak valid.',
+				array(
+					'status' => 422,
+					'field'  => 'email',
+				)
+			);
 		}
 		if ( ! $consent ) {
 			$msg = Penalis_Event_Policy::registration_consent_error( '' !== (string) ( $settings['terms_url'] ?? '' ) );
-			return new WP_Error( 'validation_error', $msg, array( 'status' => 422, 'field' => 'privacy_consent' ) );
+			return new WP_Error(
+				'validation_error',
+				$msg,
+				array(
+					'status' => 422,
+					'field'  => 'privacy_consent',
+				)
+			);
 		}
 
 		$lock_name = 'penalis_event_reg_' . $edition_id;
@@ -535,7 +588,7 @@ final class Penalis_Event_Repository {
 				return $write_error;
 			}
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB table query with Schema helper table names.
 			$edition = $wpdb->get_row(
 				$wpdb->prepare(
 					"SELECT e.*, s.name AS series_name, s.slug AS series_slug
@@ -547,6 +600,7 @@ final class Penalis_Event_Repository {
 				),
 				ARRAY_A
 			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 			if ( ! is_array( $edition ) ) {
 				return new WP_Error( 'not_found', 'Acara tidak ditemukan.', array( 'status' => 404 ) );
@@ -560,11 +614,18 @@ final class Penalis_Event_Repository {
 
 			$allowed_categories = Penalis_Event_Policy::parse_categories( $edition['attendance_categories'] );
 			if ( ! in_array( $category, $allowed_categories, true ) ) {
-				return new WP_Error( 'validation_error', 'Pilih kategori kehadiran yang tersedia.', array( 'status' => 422, 'field' => 'attendance_category' ) );
+				return new WP_Error(
+					'validation_error',
+					'Pilih kategori kehadiran yang tersedia.',
+					array(
+						'status' => 422,
+						'field'  => 'attendance_category',
+					)
+				);
 			}
 
 			// Duplicate check by canonical normalized phone within this edition.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB table query with Schema helper table name.
 			$existing = $wpdb->get_row(
 				$wpdb->prepare(
 					"SELECT id, ticket_code, name, status FROM {$regs_table}
@@ -575,6 +636,7 @@ final class Penalis_Event_Repository {
 				),
 				ARRAY_A
 			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 			if ( is_array( $existing ) ) {
 				return new WP_Error(
@@ -706,6 +768,7 @@ final class Penalis_Event_Repository {
 		$series   = Penalis_Event_Schema::series_table();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB table query with Schema helper table names.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT r.ticket_code, r.name, r.instagram, r.attendance_category, r.status AS registration_status,
@@ -722,6 +785,7 @@ final class Penalis_Event_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		if ( ! is_array( $row ) || Penalis_Event_Policy::REG_DUPLICATE === (string) $row['registration_status'] ) {
 			return null;
@@ -762,6 +826,15 @@ final class Penalis_Event_Repository {
 		return self::process_checkin( $ticket_code, $staff_id, true, $confirm );
 	}
 
+	/**
+	 * Shared atomic check-in or read-only ticket lookup handler.
+	 *
+	 * @param string $identifier Ticket code or SHA-256 token hash.
+	 * @param int    $staff_id   Authenticated staff WP user ID.
+	 * @param bool   $by_code    True to match `ticket_code`, false to match `ticket_token_hash`.
+	 * @param bool   $confirm    Whether to persist `checked_in` status.
+	 * @return array<string,mixed>
+	 */
 	private static function process_checkin( $identifier, $staff_id, $by_code, $confirm ) {
 		global $wpdb;
 		$column   = $by_code ? 'ticket_code' : 'ticket_token_hash';
@@ -773,7 +846,7 @@ final class Penalis_Event_Repository {
 		if ( $confirm ) {
 			$now = gmdate( 'Y-m-d H:i:s' );
 			// A scan and a manual confirmation can race on the same registration.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Atomic check-in conditional update against Schema table and whitelisted column.
 			$affected = $wpdb->query(
 				$wpdb->prepare(
 					"UPDATE {$regs}
@@ -787,9 +860,10 @@ final class Penalis_Event_Repository {
 					Penalis_Event_Policy::REG_CONFIRMED
 				)
 			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB lookup with Schema helper table names and whitelisted column.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT r.id, r.ticket_code, r.name, r.instagram, r.attendance_category, r.status, r.checked_in_at,
@@ -803,6 +877,7 @@ final class Penalis_Event_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		if ( ! is_array( $row ) ) {
 			return array(
@@ -878,7 +953,7 @@ final class Penalis_Event_Repository {
 		$regs = Penalis_Event_Schema::registrations_table();
 		$now  = gmdate( 'Y-m-d H:i:s' );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom InnoDB conditional update using Schema helper table name.
 		$affected = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$regs}
@@ -892,6 +967,7 @@ final class Penalis_Event_Repository {
 				Penalis_Event_Policy::REG_CONFIRMED
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		if ( 1 !== (int) $affected ) {
 			return new WP_Error( 'cannot_checkin', 'Peserta tidak dapat check-in (mungkin sudah hadir atau dibatalkan).' );
@@ -942,7 +1018,7 @@ final class Penalis_Event_Repository {
 			}
 
 			$now = gmdate( 'Y-m-d H:i:s' );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Transactional InnoDB update and active count query with Schema helper table names.
 			$cancelled = $wpdb->query(
 				$wpdb->prepare(
 					"UPDATE {$regs} SET status = %s, updated_at = %s
@@ -960,13 +1036,13 @@ final class Penalis_Event_Repository {
 				return new WP_Error( 'already_cancelled', 'Registrasi ini sudah dibatalkan.' );
 			}
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$active_count = $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT COUNT(*) FROM {$regs} WHERE edition_id = %d AND status IN ('confirmed', 'checked_in')",
 					$edition_id
 				)
 			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			if ( null === $active_count ) {
 				return $error;
 			}
@@ -1062,7 +1138,7 @@ final class Penalis_Event_Repository {
 		$regs       = Penalis_Event_Schema::registrations_table();
 		$edition_id = (int) $edition['id'];
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live edition count aggregation using Schema helper table name.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT status, COUNT(*) AS cnt FROM {$regs} WHERE edition_id = %d GROUP BY status",
@@ -1070,6 +1146,7 @@ final class Penalis_Event_Repository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$by_status = array();
 		foreach ( (array) $rows as $row ) {
@@ -1098,10 +1175,10 @@ final class Penalis_Event_Repository {
 	 * @return array<string,mixed>
 	 */
 	private static function hydrate_edition( array $row ) {
-		$row['id']                    = (int) $row['id'];
-		$row['series_id']             = (int) $row['series_id'];
-		$row['capacity']              = max( 1, (int) $row['capacity'] );
-		$row['registration_count']    = max( 0, (int) $row['registration_count'] );
+		$row['id']                     = (int) $row['id'];
+		$row['series_id']              = (int) $row['series_id'];
+		$row['capacity']               = max( 1, (int) $row['capacity'] );
+		$row['registration_count']     = max( 0, (int) $row['registration_count'] );
 		$row['status']                 = Penalis_Event_Policy::normalize_manual_status( (string) ( $row['status'] ?? Penalis_Event_Policy::STATUS_DRAFT ) );
 		$row['attendance_categories']  = Penalis_Event_Policy::parse_categories( $row['attendance_categories'] ?? '' );
 		$row['thumbnail_id']           = max( 0, (int) ( $row['thumbnail_id'] ?? 0 ) );

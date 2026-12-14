@@ -125,9 +125,9 @@ final class Penalis_Event_Rest_Api {
 		}
 
 		// IP rate limit configured in Penalis Event -> Pengaturan -> Keamanan & Data.
-		$settings    = Penalis_Event_Schema::settings();
-		$reg_limit   = (int) $settings['register_rate_limit'];
-		$reg_window  = (int) $settings['register_rate_window'] * 60;
+		$settings   = Penalis_Event_Schema::settings();
+		$reg_limit  = (int) $settings['register_rate_limit'];
+		$reg_window = (int) $settings['register_rate_window'] * 60;
 		if ( ! Penalis_Event_Rate_Limiter::hit( 'register', $reg_limit, $reg_window ) ) {
 			return new WP_Error(
 				'penalis_event_rate_limited',
@@ -223,6 +223,11 @@ final class Penalis_Event_Rest_Api {
 		return new WP_REST_Response( $result, 200 );
 	}
 
+	/**
+	 * Enforce per-IP check-in rate limiting and return HTTP 429 on excess requests.
+	 *
+	 * @return WP_Error|null
+	 */
 	private static function checkin_rate_error() {
 		$settings    = Penalis_Event_Schema::settings();
 		$scan_limit  = (int) $settings['checkin_rate_limit'];

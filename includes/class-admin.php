@@ -269,7 +269,11 @@ final class Penalis_Event_Admin {
 				<div class="pe-media-picker" data-pe-media-picker data-picker-title="Pilih Gambar OG" data-picker-mode="clearable">
 					<input type="hidden" name="<?php echo esc_attr( $image_key ); ?>" value="<?php echo esc_attr( (string) $image_id ); ?>" data-pe-media-input>
 					<div class="pe-media-preview pe-media-preview--wide" data-pe-media-preview-wrap <?php echo '' === $image_url ? 'hidden' : ''; ?>>
-						<img <?php if ( '' !== $image_url ) : ?>src="<?php echo esc_url( $image_url ); ?>"<?php endif; ?> alt="Pratinjau gambar OG" data-pe-media-img>
+						<img 
+						<?php
+						if ( '' !== $image_url ) :
+							?>
+							src="<?php echo esc_url( $image_url ); ?>"<?php endif; ?> alt="Pratinjau gambar OG" data-pe-media-img>
 					</div>
 					<div class="pe-row-actions">
 						<button type="button" class="button" data-pe-media-pick><?php echo '' !== $image_url ? 'Ganti Gambar' : 'Pilih dari Media Library'; ?></button>
@@ -290,6 +294,7 @@ final class Penalis_Event_Admin {
 	 */
 	public static function posted_seo_fields( string $prefix = '' ): array {
 		$fields = array();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by calling admin_post handler.
 		foreach ( array( 'seo_title', 'meta_description' ) as $name ) {
 			$key = $prefix . $name;
 			if ( isset( $_POST[ $key ] ) ) {
@@ -301,6 +306,7 @@ final class Penalis_Event_Admin {
 		if ( isset( $_POST[ $image_key ] ) && is_scalar( $_POST[ $image_key ] ) ) {
 			$fields[ $image_key ] = absint( $_POST[ $image_key ] );
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		return $fields;
 	}
 

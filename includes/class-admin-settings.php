@@ -639,7 +639,7 @@ final class Penalis_Event_Admin_Settings {
 				$settings['home_heading']        = isset( $_POST['home_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['home_heading'] ) ) : $defaults['home_heading'];
 				$settings['home_description']    = isset( $_POST['home_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['home_description'] ) ) : '';
 				$settings['instagram_url']       = Penalis_Event_Policy::sanitize_link_path_or_url(
-					isset( $_POST['instagram_url'] ) ? esc_url_raw( trim( (string) wp_unslash( $_POST['instagram_url'] ) ) ) : '',
+					isset( $_POST['instagram_url'] ) ? trim( esc_url_raw( wp_unslash( $_POST['instagram_url'] ) ) ) : '',
 					''
 				);
 				$settings['default_og_image_id'] = isset( $_POST['default_og_image_id'] ) ? absint( $_POST['default_og_image_id'] ) : 0;
@@ -660,7 +660,7 @@ final class Penalis_Event_Admin_Settings {
 				$settings['volunteer_heading']       = isset( $_POST['volunteer_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['volunteer_heading'] ) ) : $defaults['volunteer_heading'];
 				$settings['volunteer_description']   = isset( $_POST['volunteer_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['volunteer_description'] ) ) : '';
 				$settings['volunteer_button_label']  = isset( $_POST['volunteer_button_label'] ) ? sanitize_text_field( wp_unslash( $_POST['volunteer_button_label'] ) ) : $defaults['volunteer_button_label'];
-				$settings['volunteer_url']           = isset( $_POST['volunteer_url'] ) ? esc_url_raw( trim( (string) wp_unslash( $_POST['volunteer_url'] ) ) ) : '';
+				$settings['volunteer_url']           = isset( $_POST['volunteer_url'] ) ? trim( esc_url_raw( wp_unslash( $_POST['volunteer_url'] ) ) ) : '';
 				break;
 
 			case 'registration':

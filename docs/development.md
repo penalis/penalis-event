@@ -16,10 +16,13 @@
 Run from the plugin root directory:
 
 ```bash
-# Install frontend build dependencies
+# Install PHP tooling (WPCS + test scripts)
+composer install --no-interaction --prefer-dist --no-progress
+
+# Install frontend build and lint dependencies
 npm ci
 
-# Typecheck TypeScript and compile Vite bundles into build/
+# Lint TypeScript, run typecheck, and compile Vite bundles into build/
 npm run check
 
 # Development watch server (optional)
@@ -29,10 +32,10 @@ npm run dev
 node --check assets/js/admin.js assets/js/event-register.js
 
 # PHP 8.2+ syntax lint across all shipped PHP files
-find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
+find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 
-# Run plain-PHP domain policy tests
-php tests/run-tests.php
+# Run WordPress Coding Standards lint and plain-PHP domain policy tests
+composer check
 ```
 
 Copy or symlink the plugin directory into `wp-content/plugins/penalis-event/` in your local WordPress installation and ensure `npm run build` has generated `build/manifest.json`.
@@ -63,8 +66,8 @@ Whenever you add or change pure domain logic in `Penalis_Event_Policy`, add matc
 ### Continuous Integration (`.github/workflows/ci.yml`)
 
 Runs on every push and pull request targeting `main`:
-1. **`php`** — PHP 8.2 syntax check across all tracked `.php` files + `php tests/run-tests.php`.
-2. **`frontend`** — Node 24 (`.nvmrc`), `npm ci`, `node --check` on plain JS assets, `npm run check`, and manifest validation proving `build/manifest.json` contains both `src/ticket.ts` and `src/checkin.ts` with existing output files.
+1. **`php`** — `composer install`, PHP 8.2 syntax check across all tracked `.php` files, `composer lint` (`phpcs.xml.dist`), `php tests/run-tests.php`, and `bash -n scripts/deploy-release.sh`.
+2. **`frontend`** — Node 24 (`.nvmrc`), `npm ci`, `node --check` on plain JS assets, `npm run check` (ESLint + `tsc --noEmit` + Vite build), and manifest validation proving `build/manifest.json` contains both `src/ticket.ts` and `src/checkin.ts` with existing output files.
 
 ### Automated Release & Atomic VPS Deploy (`.github/workflows/release.yml`)
 

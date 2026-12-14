@@ -49,22 +49,22 @@ get_header();
 					<div class="pe-grid pe-fragment-grid">
 						<?php foreach ( $editions as $edition ) : ?>
 							<?php
-							$url         = Penalis_Event_Frontend::edition_url( (string) $series['slug'], (string) $edition['slug'] );
-							$date_label  = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
-							$time_label  = Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) );
-							$venue       = trim( (string) ( $edition['venue'] ?? '' ) );
-							$status      = (string) ( $edition['effective_status'] ?? Penalis_Event_Policy::effective_status( $edition ) );
-							$thumb_url   = (string) ( $edition['thumbnail_url'] ?? '' );
-							$cap         = max( 1, (int) ( $edition['capacity'] ?? 1 ) );
-							$reg         = min( $cap, (int) ( $edition['registration_count'] ?? 0 ) );
-							$pct         = (int) round( ( $reg / $cap ) * 100 );
-							$doc_url     = trim( (string) ( $edition['documentation_url'] ?? '' ) );
-							$rev_url     = trim( (string) ( $edition['review_url'] ?? '' ) );
-							$is_open     = Penalis_Event_Policy::STATUS_OPEN === $status;
-							$is_finished = Penalis_Event_Policy::STATUS_FINISHED === $status;
-							$is_soon     = Penalis_Event_Policy::STATUS_COMING_SOON === $status;
-							$display_date  = '' !== $date_label ? $date_label : ( $is_soon ? 'TBA' : '' );
-							$display_venue = '' !== $venue ? $venue : ( $is_soon ? 'TBA' : '' );
+							$url            = Penalis_Event_Frontend::edition_url( (string) $series['slug'], (string) $edition['slug'] );
+							$date_label     = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
+							$time_label     = Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) );
+							$venue          = trim( (string) ( $edition['venue'] ?? '' ) );
+							$edition_status = (string) ( $edition['effective_status'] ?? Penalis_Event_Policy::effective_status( $edition ) );
+							$thumb_url      = (string) ( $edition['thumbnail_url'] ?? '' );
+							$cap            = max( 1, (int) ( $edition['capacity'] ?? 1 ) );
+							$reg            = min( $cap, (int) ( $edition['registration_count'] ?? 0 ) );
+							$pct            = (int) round( ( $reg / $cap ) * 100 );
+							$doc_url        = trim( (string) ( $edition['documentation_url'] ?? '' ) );
+							$rev_url        = trim( (string) ( $edition['review_url'] ?? '' ) );
+							$is_open        = Penalis_Event_Policy::STATUS_OPEN === $edition_status;
+							$is_finished    = Penalis_Event_Policy::STATUS_FINISHED === $edition_status;
+							$is_soon        = Penalis_Event_Policy::STATUS_COMING_SOON === $edition_status;
+							$display_date   = '' !== $date_label ? $date_label : ( $is_soon ? 'TBA' : '' );
+							$display_venue  = '' !== $venue ? $venue : ( $is_soon ? 'TBA' : '' );
 
 							// Build branded full title ("Hari Raya Tulisan Fragmen 2") without duplicating segment name.
 							$seg_name = trim( (string) $series['name'] );
@@ -94,8 +94,8 @@ get_header();
 										</div>
 									<?php endif; ?>
 
-									<span class="pe-badge pe-badge--<?php echo esc_attr( $status ); ?> pe-fragment-card__status">
-										<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $status ) ); ?>
+									<span class="pe-badge pe-badge--<?php echo esc_attr( $edition_status ); ?> pe-fragment-card__status">
+										<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $edition_status ) ); ?>
 									</span>
 								</a>
 

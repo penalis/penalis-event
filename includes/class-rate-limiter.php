@@ -103,6 +103,7 @@ final class Penalis_Event_Rate_Limiter {
 		$acquired  = false;
 
 		if ( $can_lock ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic MySQL advisory lock for rate limiter.
 			$acquired = '1' === (string) $wpdb->get_var(
 				$wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $lock_name, self::LOCK_TIMEOUT )
 			);
@@ -112,6 +113,7 @@ final class Penalis_Event_Rate_Limiter {
 			return $callback();
 		} finally {
 			if ( $acquired ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic MySQL advisory lock release.
 				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock_name ) );
 			}
 		}

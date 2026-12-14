@@ -388,6 +388,7 @@ final class Penalis_Event_Policy {
 
 		$clean = array();
 		foreach ( (array) $raw as $item ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- Keep Penalis_Event_Policy WP-independent for plain-PHP tests.
 			$label = trim( (string) preg_replace( '/\s+/u', ' ', strip_tags( (string) $item ) ) );
 			if ( '' !== $label && ! in_array( $label, $clean, true ) ) {
 				$clean[] = substr( $label, 0, 80 );

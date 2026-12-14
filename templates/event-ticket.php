@@ -35,13 +35,13 @@ get_header();
 				$date_label        = Penalis_Event_Policy::format_indonesian_date( (string) ( $ticket['event_date'] ?? '' ) );
 				$ticket_date_label = Penalis_Event_Policy::format_short_indonesian_date( (string) ( $ticket['event_date'] ?? '' ) );
 				$time_label        = Penalis_Event_Policy::format_time_range( (string) ( $ticket['start_time'] ?? '' ), (string) ( $ticket['end_time'] ?? '' ) );
-				$ticket_url  = (string) ( $ctx['ticket_url'] ?? '' );
-				$edition_url = Penalis_Event_Frontend::edition_url( (string) $ticket['series_slug'], (string) $ticket['edition_slug'] );
-				$ig_raw      = ltrim( trim( (string) ( $ticket['instagram'] ?? '' ) ), '@' );
-				$ig_display  = '' !== $ig_raw ? '@' . $ig_raw : '';
-				$category    = (string) $ticket['attendance_category'];
+				$ticket_url        = (string) ( $ctx['ticket_url'] ?? '' );
+				$edition_url       = Penalis_Event_Frontend::edition_url( (string) $ticket['series_slug'], (string) $ticket['edition_slug'] );
+				$ig_raw            = ltrim( trim( (string) ( $ticket['instagram'] ?? '' ) ), '@' );
+				$ig_display        = '' !== $ig_raw ? '@' . $ig_raw : '';
+				$category          = (string) $ticket['attendance_category'];
 
-				$status_badge_map = array(
+				$status_badge_map   = array(
 					Penalis_Event_Policy::REG_CONFIRMED  => 'Tiket Valid',
 					Penalis_Event_Policy::REG_CHECKED_IN => 'Sudah Check-in',
 					Penalis_Event_Policy::REG_CANCELLED  => 'Dibatalkan',
