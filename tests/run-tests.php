@@ -199,5 +199,75 @@ assert_same( '198.51.100.44', Penalis_Event_Policy::resolve_client_ip( '127.0.0.
 
 require __DIR__ . '/repository-transactions.php';
 
+// 6. Rate limiter hybrid fixed-window tests (transient fallback + external object cache).
+if ( ! function_exists( 'sanitize_text_field' ) ) {
+	function sanitize_text_field( $str ) {
+		return trim( (string) $str );
+	}
+}
+if ( ! function_exists( 'wp_unslash' ) ) {
+	function wp_unslash( $value ) {
+		return $value;
+	}
+}
+$GLOBALS['penalis_event_test_transients'] = array();
+$GLOBALS['penalis_event_test_cache']      = array();
+$GLOBALS['penalis_event_test_ext_cache']  = false;
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $key ) {
+		return array_key_exists( $key, $GLOBALS['penalis_event_test_transients'] ) ? $GLOBALS['penalis_event_test_transients'][ $key ] : false;
+	}
+}
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $key, $value, $expiration = 0 ) {
+		$GLOBALS['penalis_event_test_transients'][ $key ] = $value;
+		return true;
+	}
+}
+if ( ! function_exists( 'wp_using_ext_object_cache' ) ) {
+	function wp_using_ext_object_cache() {
+		return ! empty( $GLOBALS['penalis_event_test_ext_cache'] );
+	}
+}
+if ( ! function_exists( 'wp_cache_get' ) ) {
+	function wp_cache_get( $key, $group = '' ) {
+		$k = $group . ':' . $key;
+		return array_key_exists( $k, $GLOBALS['penalis_event_test_cache'] ) ? $GLOBALS['penalis_event_test_cache'][ $k ] : false;
+	}
+}
+if ( ! function_exists( 'wp_cache_add' ) ) {
+	function wp_cache_add( $key, $data, $group = '', $expire = 0 ) {
+		$k = $group . ':' . $key;
+		if ( array_key_exists( $k, $GLOBALS['penalis_event_test_cache'] ) ) {
+			return false;
+		}
+		$GLOBALS['penalis_event_test_cache'][ $k ] = $data;
+		return true;
+	}
+}
+if ( ! function_exists( 'wp_cache_incr' ) ) {
+	function wp_cache_incr( $key, $offset = 1, $group = '' ) {
+		$k = $group . ':' . $key;
+		if ( ! array_key_exists( $k, $GLOBALS['penalis_event_test_cache'] ) ) {
+			return false;
+		}
+		$GLOBALS['penalis_event_test_cache'][ $k ] = (int) $GLOBALS['penalis_event_test_cache'][ $k ] + (int) $offset;
+		return $GLOBALS['penalis_event_test_cache'][ $k ];
+	}
+}
+
+require_once __DIR__ . '/../includes/class-rate-limiter.php';
+
+$_SERVER['REMOTE_ADDR'] = '198.51.100.77';
+$GLOBALS['penalis_event_test_ext_cache'] = false;
+assert_true( Penalis_Event_Rate_Limiter::hit( 'register', 2, 60 ), 'Transient fallback rate limiter allows slot 1' );
+assert_true( Penalis_Event_Rate_Limiter::hit( 'register', 2, 60 ), 'Transient fallback rate limiter allows slot 2' );
+assert_true( ! Penalis_Event_Rate_Limiter::hit( 'register', 2, 60 ), 'Transient fallback rate limiter blocks slot 3' );
+
+$GLOBALS['penalis_event_test_ext_cache'] = true;
+assert_true( Penalis_Event_Rate_Limiter::hit( 'checkin', 2, 60 ), 'Object-cache rate limiter allows slot 1' );
+assert_true( Penalis_Event_Rate_Limiter::hit( 'checkin', 2, 60 ), 'Object-cache rate limiter allows slot 2' );
+assert_true( ! Penalis_Event_Rate_Limiter::hit( 'checkin', 2, 60 ), 'Object-cache rate limiter blocks slot 3' );
+
 echo sprintf( "Penalis Event tests: %d passed, %d failed\n", $passed, $failed );
 exit( $failed > 0 ? 1 : 0 );

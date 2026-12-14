@@ -14,6 +14,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Penalis_Event_Rate_Limiter {
 
+	/** Object cache group for fixed-window counters when an external cache is active. */
+	const CACHE_GROUP = 'penalis_event_rl';
+
+	/** Advisory lock wait timeout (seconds) for the transient fallback path. */
+	const LOCK_TIMEOUT = 2;
+
 	/**
 	 * Check and consume one rate-limit slot.
 	 *
@@ -23,26 +29,92 @@ final class Penalis_Event_Rate_Limiter {
 	 * @return bool True when allowed, false when rate-limited.
 	 */
 	public static function hit( $bucket, $limit, $window_seconds ) {
-		$ip  = self::client_ip();
-		$key = 'penalis_event_rl_' . md5( $bucket . '|' . $ip );
-		$now = time();
-		$row = get_transient( $key );
+		$ip     = self::client_ip();
+		$key    = 'penalis_event_rl_' . md5( $bucket . '|' . $ip );
+		$limit  = (int) $limit;
+		$window = max( 1, (int) $window_seconds );
 
-		if ( ! is_array( $row ) || ! isset( $row['count'], $row['until'] ) || (int) $row['until'] <= $now ) {
-			$row = array(
-				'count' => 0,
-				'until' => $now + max( 1, (int) $window_seconds ),
-			);
-		}
-
-		if ( (int) $row['count'] >= (int) $limit ) {
+		if ( $limit <= 0 ) {
 			return false;
 		}
 
-		++$row['count'];
-		set_transient( $key, $row, max( 1, (int) $row['until'] - $now ) );
+		if ( self::use_ext_object_cache() ) {
+			$cache_key = $key . '_' . intdiv( time(), $window );
+			if ( (int) wp_cache_get( $cache_key, self::CACHE_GROUP ) >= $limit ) {
+				return false;
+			}
 
-		return true;
+			wp_cache_add( $cache_key, 0, self::CACHE_GROUP, $window + 1 );
+			$new_count = (int) wp_cache_incr( $cache_key, 1, self::CACHE_GROUP );
+
+			return $new_count <= $limit;
+		}
+
+		return (bool) self::with_lock(
+			$key,
+			static function () use ( $key, $limit, $window ) {
+				$now = time();
+				$row = get_transient( $key );
+
+				if ( ! is_array( $row ) || ! isset( $row['count'], $row['until'] ) || (int) $row['until'] <= $now ) {
+					$row = array(
+						'count' => 0,
+						'until' => $now + $window,
+					);
+				}
+
+				if ( (int) $row['count'] >= $limit ) {
+					return false;
+				}
+
+				++$row['count'];
+				set_transient( $key, $row, max( 1, (int) $row['until'] - $now ) );
+
+				return true;
+			}
+		);
+	}
+
+	/**
+	 * Whether atomic external object-cache counter primitives are available.
+	 *
+	 * @return bool
+	 */
+	private static function use_ext_object_cache() {
+		return function_exists( 'wp_using_ext_object_cache' )
+			&& wp_using_ext_object_cache()
+			&& function_exists( 'wp_cache_get' )
+			&& function_exists( 'wp_cache_add' )
+			&& function_exists( 'wp_cache_incr' );
+	}
+
+	/**
+	 * Run a callback under a per-bucket MySQL advisory lock on the transient path.
+	 *
+	 * @param string   $key      Transient key.
+	 * @param callable $callback Critical section callback.
+	 * @return mixed
+	 */
+	private static function with_lock( $key, callable $callback ) {
+		global $wpdb;
+
+		$can_lock  = is_object( $wpdb ) && method_exists( $wpdb, 'get_var' ) && method_exists( $wpdb, 'prepare' );
+		$lock_name = substr( 'penalis_event_rl_' . md5( (string) $key ), 0, 64 );
+		$acquired  = false;
+
+		if ( $can_lock ) {
+			$acquired = '1' === (string) $wpdb->get_var(
+				$wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $lock_name, self::LOCK_TIMEOUT )
+			);
+		}
+
+		try {
+			return $callback();
+		} finally {
+			if ( $acquired ) {
+				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock_name ) );
+			}
+		}
 	}
 
 	/**
