@@ -38,7 +38,7 @@ Core UX invariants (do not break these):
   - `src/ticket.ts` (`qrcode` + dynamic-height Canvas 2D PNG E-Ticket renderer + copy-link + Share Card modal trigger)
   - `src/share-card.ts` & `src/share-card-modal.ts` (QR-free invitation Share Card generator for Story `9:16` / Feed `1:1` + custom Canva Story `9:16` template rendering)
   - `src/checkin.ts` (`@zxing/browser` rear-camera QR scanner + 3.5s scan debounce + Web Audio chime + manual ticket-code lookup and confirmation + session history)
-- `tests/run-tests.php` — Plain-PHP unit tests for `Penalis_Event_Policy`.
+- `tests/run-tests.php` — Plain-PHP domain policy and repository transaction tests.
 
 ---
 
@@ -63,7 +63,7 @@ Admin capabilities:
 1. **Bearer ticket tokens:** Raw 48-char hex tokens (192 bits) are **never** stored in MySQL; only `ticket_token_hash` (64-char SHA-256 hex) is persisted.
 2. **No PII on public ticket page:** `lookup_ticket_by_token()` and `templates/event-ticket.php` must **never** expose phone number, email address, or personal notes.
 3. **Single-source-of-truth effective status:** Stored status is never overwritten to `full`; `Penalis_Event_Policy::effective_status()` evaluates WIB schedule windows and `registration_count >= capacity` in real time for display and inside the registration transaction so cancellations or capacity increases reopen registration automatically before the deadline.
-4. **Atomic capacity & duplicate enforcement:** `register_participant()` acquires a per-edition MySQL advisory lock (`GET_LOCK('penalis_event_reg_<id>', 5)`) and runs inside `START TRANSACTION` with `SELECT ... FOR UPDATE` on the edition row. Active duplicates are checked by `normalized_phone` where `status IN ('confirmed', 'checked_in')`.
+4. **Atomic capacity & duplicate enforcement:** Registration and cancellation acquire the same per-edition MySQL advisory lock (`GET_LOCK('penalis_event_reg_<id>', 5)`) before starting a transaction and locking the edition row with `SELECT ... FOR UPDATE`. Registration checks active duplicates by `normalized_phone`. Both paths roll back participant and capacity changes together on failure.
 5. **Atomic check-in:** QR scans and manual ticket-code confirmations use the same conditional update (`status = 'confirmed' AND checked_in_at IS NULL`). Manual lookup is read-only and confirmation requires the nonce returned for that ticket code.
 6. **Trusted proxy anti-spoofing:** Proxy headers (`CF-Connecting-IP`, `X-Forwarded-For`) are honored ONLY when `REMOTE_ADDR` matches a configured IP/CIDR entry in `trusted_proxies`.
 7. **CSV safety:** Always emit UTF-8 BOM (`\xEF\xBB\xBF`) and pass every cell through `Penalis_Event_Policy::sanitize_csv_cell()` to neutralize `=`, `+`, `-`, `@`, `\t`, `\r`.

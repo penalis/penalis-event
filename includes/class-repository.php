@@ -525,10 +525,15 @@ final class Penalis_Event_Repository {
 		$editions_table = Penalis_Event_Schema::editions_table();
 		$series_table   = Penalis_Event_Schema::series_table();
 		$regs_table     = Penalis_Event_Schema::registrations_table();
+		$transaction    = false;
+		$write_error    = new WP_Error( 'db_error', 'Gagal menyimpan pendaftaran. Silakan coba lagi.', array( 'status' => 500 ) );
 
 		try {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( 'START TRANSACTION' );
+			$transaction = false !== $wpdb->query( 'START TRANSACTION' );
+			if ( ! $transaction ) {
+				return $write_error;
+			}
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$edition = $wpdb->get_row(
@@ -544,23 +549,17 @@ final class Penalis_Event_Repository {
 			);
 
 			if ( ! is_array( $edition ) ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( 'ROLLBACK' );
 				return new WP_Error( 'not_found', 'Acara tidak ditemukan.', array( 'status' => 404 ) );
 			}
 
 			$effective_status = Penalis_Event_Policy::effective_status( $edition );
 			if ( Penalis_Event_Policy::STATUS_OPEN !== $effective_status ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( 'ROLLBACK' );
 				$error_code = Penalis_Event_Policy::STATUS_FULL === $effective_status ? 'full' : 'not_open';
 				return new WP_Error( $error_code, self::closed_status_message( $effective_status, $edition ), array( 'status' => 409 ) );
 			}
 
 			$allowed_categories = Penalis_Event_Policy::parse_categories( $edition['attendance_categories'] );
 			if ( ! in_array( $category, $allowed_categories, true ) ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( 'ROLLBACK' );
 				return new WP_Error( 'validation_error', 'Pilih kategori kehadiran yang tersedia.', array( 'status' => 422, 'field' => 'attendance_category' ) );
 			}
 
@@ -578,8 +577,6 @@ final class Penalis_Event_Repository {
 			);
 
 			if ( is_array( $existing ) ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( 'ROLLBACK' );
 				return new WP_Error(
 					'duplicate_registration',
 					sprintf(
@@ -597,8 +594,6 @@ final class Penalis_Event_Repository {
 			$capacity      = (int) $edition['capacity'];
 
 			if ( $current_count >= $capacity ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( 'ROLLBACK' );
 				return new WP_Error( 'full', 'Maaf, kuota peserta untuk acara ini sudah penuh.', array( 'status' => 409 ) );
 			}
 
@@ -645,15 +640,14 @@ final class Penalis_Event_Repository {
 			);
 
 			if ( false === $inserted ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( 'ROLLBACK' );
-				return new WP_Error( 'db_error', 'Gagal menyimpan pendaftaran. Silakan coba lagi.', array( 'status' => 500 ) );
+				return $write_error;
 			}
 
-			$next_count = $current_count + 1;
+			$registration_id = (int) $wpdb->insert_id;
+			$next_count      = $current_count + 1;
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->update(
+			$updated = $wpdb->update(
 				$editions_table,
 				array(
 					'registration_count' => $next_count,
@@ -663,21 +657,29 @@ final class Penalis_Event_Repository {
 				array( '%d', '%s' ),
 				array( '%d' )
 			);
+			if ( 1 !== $updated ) {
+				return $write_error;
+			}
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( 'COMMIT' );
+			if ( false === $wpdb->query( 'COMMIT' ) ) {
+				return $write_error;
+			}
+			$transaction = false;
 
 			return array(
-				'id'         => (int) $wpdb->insert_id,
+				'id'         => $registration_id,
 				'ticketCode' => $ticket_code,
 				'token'      => $raw_token,
 				'ticketUrl'  => Penalis_Event_Frontend::ticket_url( $raw_token ),
 			);
 		} catch ( Exception $e ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( 'ROLLBACK' );
 			return new WP_Error( 'db_error', 'Terjadi kesalahan saat memproses pendaftaran.', array( 'status' => 500 ) );
 		} finally {
+			if ( $transaction ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'ROLLBACK' );
+			}
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
 		}
@@ -906,63 +908,98 @@ final class Penalis_Event_Repository {
 	 */
 	public static function cancel_registration( $registration_id ) {
 		global $wpdb;
-		$regs     = Penalis_Event_Schema::registrations_table();
-		$editions = Penalis_Event_Schema::editions_table();
+		$regs            = Penalis_Event_Schema::registrations_table();
+		$editions        = Penalis_Event_Schema::editions_table();
+		$registration_id = (int) $registration_id;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$reg = $wpdb->get_row( $wpdb->prepare( "SELECT id, edition_id, status FROM {$regs} WHERE id = %d", (int) $registration_id ), ARRAY_A );
-		if ( ! is_array( $reg ) ) {
+		$edition_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT edition_id FROM {$regs} WHERE id = %d", $registration_id ) );
+		if ( $edition_id <= 0 ) {
 			return new WP_Error( 'not_found', 'Data peserta tidak ditemukan.' );
 		}
 
-		if ( ! in_array( (string) $reg['status'], array( Penalis_Event_Policy::REG_CONFIRMED, Penalis_Event_Policy::REG_CHECKED_IN ), true ) ) {
-			return new WP_Error( 'already_cancelled', 'Registrasi ini sudah dibatalkan.' );
+		$lock_name = 'penalis_event_reg_' . $edition_id;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$acquired = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock_name ) );
+		if ( 1 !== $acquired ) {
+			return new WP_Error( 'busy', 'Pendaftaran sedang padat. Coba batalkan kembali dalam beberapa detik.', array( 'status' => 503 ) );
 		}
 
-		$edition_id = (int) $reg['edition_id'];
-		$lock_name  = 'penalis_event_reg_' . $edition_id;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock_name ) );
-
+		$transaction = false;
+		$error       = new WP_Error( 'db_error', 'Gagal membatalkan pendaftaran. Silakan coba lagi.', array( 'status' => 500 ) );
 		try {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( 'START TRANSACTION' );
+			$transaction = false !== $wpdb->query( 'START TRANSACTION' );
+			if ( ! $transaction ) {
+				return $error;
+			}
+
+			// Lock the edition before touching a participant, as in registration.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$locked_edition = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$editions} WHERE id = %d FOR UPDATE", $edition_id ) );
+			if ( (int) $locked_edition !== $edition_id ) {
+				return $error;
+			}
 
 			$now = gmdate( 'Y-m-d H:i:s' );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->update(
-				$regs,
-				array(
-					'status'     => Penalis_Event_Policy::REG_CANCELLED,
-					'updated_at' => $now,
-				),
-				array( 'id' => (int) $registration_id )
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$cancelled = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$regs} SET status = %s, updated_at = %s
+					WHERE id = %d AND edition_id = %d AND status IN ('confirmed', 'checked_in')",
+					Penalis_Event_Policy::REG_CANCELLED,
+					$now,
+					$registration_id,
+					$edition_id
+				)
 			);
+			if ( false === $cancelled ) {
+				return $error;
+			}
+			if ( 0 === $cancelled ) {
+				return new WP_Error( 'already_cancelled', 'Registrasi ini sudah dibatalkan.' );
+			}
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$active_count = (int) $wpdb->get_var(
+			$active_count = $wpdb->get_var(
 				$wpdb->prepare(
 					"SELECT COUNT(*) FROM {$regs} WHERE edition_id = %d AND status IN ('confirmed', 'checked_in')",
 					$edition_id
 				)
 			);
+			if ( null === $active_count ) {
+				return $error;
+			}
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->update(
+			$updated = $wpdb->update(
 				$editions,
 				array(
-					'registration_count' => $active_count,
+					'registration_count' => (int) $active_count,
 					'updated_at'         => $now,
 				),
 				array( 'id' => $edition_id ),
 				array( '%d', '%s' ),
 				array( '%d' )
 			);
+			// An already-correct count can produce zero affected rows.
+			if ( false === $updated ) {
+				return $error;
+			}
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query( 'COMMIT' );
+			if ( false === $wpdb->query( 'COMMIT' ) ) {
+				return $error;
+			}
+			$transaction = false;
 			return true;
+		} catch ( Exception $e ) {
+			return $error;
 		} finally {
+			if ( $transaction ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'ROLLBACK' );
+			}
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
 		}

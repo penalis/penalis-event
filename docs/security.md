@@ -45,7 +45,7 @@ This document describes the trust boundaries, cryptographic invariants, concurre
 3. Re-evaluates `Penalis_Event_Policy::effective_status( $edition )` against the locked row (verifying status, WIB open/close schedule, and `registration_count < capacity`).
 4. Checks active duplicate phone numbers (`normalized_phone = %s AND status IN ('confirmed', 'checked_in')`).
 5. Inserts the registration row, increments `registration_count = registration_count + 1` on the edition row, and commits (`COMMIT`). On any validation failure or database error, executes `ROLLBACK`.
-6. Because stored `status` stays `open` (never overwritten to `full`), cancelling a registration (`cancel_registration()`) atomically decrements `registration_count` and automatically reopens the seat if the registration deadline has not passed.
+6. Cancellation (`cancel_registration()`) takes the same advisory and edition row locks before changing an active registration. It recounts confirmed and checked-in participants and commits that count with the cancellation. A busy lock leaves the registration untouched. A failed write or commit returns a database error and attempts rollback. A successful cancellation can reopen a seat before the deadline.
 
 ### Atomic Check-In by QR or Ticket Code
 

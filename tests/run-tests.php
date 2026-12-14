@@ -197,5 +197,7 @@ assert_same( '203.0.113.50', Penalis_Event_Policy::resolve_client_ip( '203.0.113
 assert_same( '198.51.100.9', Penalis_Event_Policy::resolve_client_ip( '173.245.48.42', '198.51.100.9', '192.0.2.1', '173.245.48.0/20' ), 'Honors CF-Connecting-IP when peer matches trusted proxy CIDR' );
 assert_same( '198.51.100.44', Penalis_Event_Policy::resolve_client_ip( '127.0.0.1', '', '192.0.2.1, 198.51.100.44, 10.0.0.5', "127.0.0.1\n10.0.0.0/8" ), 'Picks rightmost non-trusted X-Forwarded-For hop' );
 
+require __DIR__ . '/repository-transactions.php';
+
 echo sprintf( "Penalis Event tests: %d passed, %d failed\n", $passed, $failed );
 exit( $failed > 0 ? 1 : 0 );
