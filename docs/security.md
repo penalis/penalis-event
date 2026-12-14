@@ -67,7 +67,7 @@ Manual lookup uses the unique `ticket_code` and only reads the registration. It 
 
 ## 4. Rate Limiting & Anti-Spoofing Proxy IP Resolution
 
-- `Penalis_Event_Rate_Limiter::hit( $bucket, $limit, $window_seconds )` stores fixed-window counters in WordPress transients keyed by `md5( $bucket . '|' . $ip )`.
+- `Penalis_Event_Rate_Limiter::hit( $bucket, $limit, $window_seconds )` enforces atomic fixed-window counters keyed by `md5( $bucket . '|' . $ip )`: when a persistent external object cache (Redis in production) is active, it increments atomically in the `penalis_event_rl` cache group via `wp_cache_add()` + `wp_cache_incr()`; otherwise it falls back to a MySQL `GET_LOCK()`-serialized transient counter in local development.
 - Limits and window durations are administrator-configurable under **Pengaturan → Keamanan & Data** with server-side safety clamps (`register`: 1–500 req / 1–1440 min; `checkin`: 10–2000 req / 1–60 min).
 - `Penalis_Event_Policy::resolve_client_ip()` prevents `X-Forwarded-For` / `CF-Connecting-IP` spoofing:
   - When `trusted_proxies` is empty (default), proxy headers are **completely ignored** and `REMOTE_ADDR` is returned verbatim.

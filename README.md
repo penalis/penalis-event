@@ -114,20 +114,22 @@ Copy or symlink the plugin directory into `wp-content/plugins/penalis-event/`
 ## Development & Quality Checks
 
 ```bash
-# Install build dependencies
+# Install dev & build dependencies
+composer install
 npm ci
 
-# Frontend typecheck + Vite production build (updates build/manifest.json)
+# WPCS coding standards + plain-PHP domain & rate-limiter tests
+composer check
+
+# Frontend ESLint (--max-warnings=0), TypeScript check & Vite production build
 npm run check
 
-# Plain JS syntax check
+# Plain JS & deploy script syntax checks
 node --check assets/js/admin.js assets/js/event-register.js
+bash -n scripts/deploy-release.sh
 
-# PHP 8.2 syntax lint across all shipped PHP files
-find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
-
-# Plain-PHP domain policy & formatting unit tests
-php tests/run-tests.php
+# PHP 8.2 syntax lint across shipped & test PHP files
+find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 ```
 
 ---

@@ -8,7 +8,9 @@ Language convention: **code, comments, documentation, commit messages, and this 
 
 ---
 
-## 1. Product Goal & Design Philosophy
+## 1. Overview & Language Convention
+
+Orientation for AI agents working on **Penalis Event**, a self-contained WordPress plugin for Penalis offline community event registration, instant QR digital tickets, personal invitation share cards, and venue QR check-in.
 
 Penalis (*Penalis Komunitas Seni*) periodically hosts free offline literary gatherings (*Hari Raya Tulisan*, *Bahas Karya*, *Tahoe Isi*). Participants register in advance because venue seating is limited, and the Penalis team manages everything inside `wp-admin` alongside `penalis.com` rather than maintaining a separate web app.
 
@@ -27,7 +29,7 @@ Core UX invariants (do not break these):
 - `includes/class-plugin.php` — Boots `Schema`, `Frontend`, `Rest_Api`, and `Admin`.
 - `includes/class-schema.php` — Three custom InnoDB tables via `dbDelta()` (`SCHEMA_VERSION = '7'`), idempotent migrations (`upcoming` -> `coming_soon`, `full` -> `open`), centralized settings (`default_settings()`, `settings()`), and Media Library resolvers (`qris_image_url()`, `brand_logo_url()`, `brand_icon_url()`, `default_og_image_url()`).
 - `includes/class-policy.php` — Pure PHP domain rules (manual vs real-time `effective_status()`, WIB `Asia/Jakarta` <-> UTC datetime helpers, Indonesian long/short date & time formatters, Indonesian phone & IG normalization, slug & ticket prefix normalization, 192-bit bearer token generation + SHA-256 hashing, token extraction from URL or bare hex, ticket code formatting, safe legal URL sanitization, IPv4/IPv6 CIDR trusted proxy & client IP resolution, CSV formula neutralization, custom Canva invitation config sanitization). Keep this class free of WordPress runtime dependencies so plain-PHP unit tests stay fast.
-- `includes/class-rate-limiter.php` — Transient IP rate limiter using configurable limits/windows and anti-spoofing trusted proxy IP resolution.
+- `includes/class-rate-limiter.php` — Hybrid atomic IP rate limiter (`wp_cache_add()` + `wp_cache_incr()` with external object cache / Redis; MySQL `GET_LOCK` fixed-window transient fallback in local dev) using configurable limits/windows and anti-spoofing trusted proxy IP resolution.
 - `includes/class-repository.php` — CRUD and atomic concurrency operations for series, editions, and registrations.
 - `includes/class-rest-api.php` — `/wp-json/penalis-event/v1/register` (public + honeypot + configurable rate limit), plus staff `/checkin` and `/checkin/manual` routes (`edit_others_posts` + `X-WP-Nonce` + shared check-in rate limit).
 - `includes/class-frontend.php` — Rewrite rules, query vars, template router, OG/noindex meta tags, `DONOTCACHEPAGE` + `nocache_headers()`, and Vite `build/manifest.json` loader.
@@ -71,7 +73,7 @@ Admin capabilities:
 
 ---
 
-## 5. Version Synchronization & Quality Gates
+## 5. Verification Gates & Release Checklist
 
 When bumping the plugin version, update all four places together (verified automatically by `.github/workflows/release.yml`):
 1. `penalis-event.php` header `Version:`
@@ -85,6 +87,7 @@ Run all quality checks from the plugin root directory before finishing any task:
 composer check                                                            # WPCS lint (phpcs.xml.dist) + policy tests
 npm run check                                                             # eslint --max-warnings=0 && tsc --noEmit && vite build
 node --check assets/js/admin.js assets/js/event-register.js               # Plain JS syntax check
+bash -n scripts/deploy-release.sh                                         # Deploy script syntax check
 find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
 ```
 

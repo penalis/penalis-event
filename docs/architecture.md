@@ -30,7 +30,7 @@ penalis-event/
 │   ├── class-plugin.php               Boots Schema, Frontend, Rest_Api, and Admin on plugins_loaded
 │   ├── class-schema.php               InnoDB tables (dbDelta), migrations, settings store & media URL resolvers
 │   ├── class-policy.php               Pure PHP domain rules (WP-independent for fast unit tests)
-│   ├── class-rate-limiter.php         Transient IP rate limiter with trusted proxy CIDR support
+│   ├── class-rate-limiter.php         Hybrid atomic IP rate limiter (object cache + GET_LOCK transient fallback) with trusted proxy CIDR support
 │   ├── class-repository.php           CRUD & atomic transactional operations (GET_LOCK + FOR UPDATE)
 │   ├── class-rest-api.php             Registration, QR check-in, and manual ticket-code check-in REST endpoints
 │   ├── class-frontend.php             /event/* rewrite rules, router, OG/noindex meta, Vite manifest loader & open_event_announcement()
