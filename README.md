@@ -137,7 +137,7 @@ php tests/run-tests.php
 Detailed technical documentation is maintained in [`docs/`](docs/):
 
 - [**Architecture & Data Model**](docs/architecture.md) — System overview, file
-  map, InnoDB table schemas (v5), lifecycle & `effective_status()` state machine,
+  map, InnoDB table schemas (v7), lifecycle & `effective_status()` state machine,
   public routes, Share Card & E-Ticket rendering, and Settings architecture.
 - [**REST API & Frontend Contracts**](docs/rest-api.md) — Reference for
   `penalis-event/v1/register`, `penalis-event/v1/checkin`, and `penalis-event/v1/checkin/manual`, HTTP status codes,

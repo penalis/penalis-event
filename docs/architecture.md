@@ -51,7 +51,8 @@ penalis-event/
 │       ├── donation-modal.php         Standalone QRIS card for E-Ticket page
 │       └── qris-dialog.php            Shared accessible <dialog> QRIS popup
 ├── tests/
-│   └── run-tests.php                  Plain-PHP unit tests for Penalis_Event_Policy
+│   ├── run-tests.php                  Plain-PHP unit tests for Penalis_Event_Policy & rate limiter
+│   └── repository-transactions.php    Atomic registration capacity & transaction lock tests
 ├── AGENTS.md                          AI agent orientation (CLAUDE.md symlinked to AGENTS.md)
 ├── README.md                          GitHub repository overview
 ├── readme.txt                         WordPress plugin directory metadata & changelog

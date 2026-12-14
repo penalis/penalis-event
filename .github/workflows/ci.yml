@@ -42,7 +42,9 @@ jobs:
           echo "All ${#files[@]} PHP files parse under 8.2."
 
       - name: Policy and formatting tests
-        run: php tests/run-tests.php
+        run: |
+          php tests/run-tests.php
+          bash -n scripts/deploy-release.sh
 
   # ---------------------------------------------------------------------------
   # Frontend bundles (ticket QR/PNG/share-card + check-in scanner) and admin JS.
