@@ -4,7 +4,7 @@ Tags: events, registration, tickets, qr-code, check-in, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,11 @@ No. Registration acquires a per-edition MySQL advisory lock (`GET_LOCK`) and exe
 By default, uninstalling the plugin preserves all database tables and settings so participant histories are never lost accidentally. Data removal on uninstall is strictly opt-in under **Penalis Event → Pengaturan → Keamanan & Data**.
 
 == Changelog ==
+
+= 1.6.0 =
+* Security: Upgrade event registration and check-in rate limiting to an atomic hybrid fixed-window limiter (persistent object cache with MySQL GET_LOCK fallback).
+* Improvement: Expose Penalis_Event_Frontend::get_open_event_announcement() directly for theme and sibling plugin integrations.
+* Maintenance: Split the admin controller into modular domain coordinators, enforce WPCS and ESLint in CI, update WordPress 7.2 compatibility headers, migrate production deployment to scripts/deploy-release.sh, and align documentation.
 
 = 1.5.0 =
 * Feature: Check in e-tickets with a USB HID scanner or a camera. USB mode submits on Enter and restores input focus after clicks on blank areas. Camera mode starts on demand.
